@@ -237,6 +237,7 @@ pub struct Editor {
     /// Font measures for laying formulas into the text, per writing font.
     math_font: RefCell<Option<MathFont>>,
     vim: RefCell<Option<(sourceview::VimIMContext, gtk::EventControllerKey)>>,
+    vim_mode: Cell<VimMode>,
     on_analyzed: Cb<Rc<Doc>>,
     on_cursor: Cb<(i32, i32)>,
     on_vim: Cb<(VimMode, String)>,
@@ -369,6 +370,7 @@ impl Editor {
             slots: RefCell::new(Slots::default()),
             math_font: RefCell::new(None),
             vim: RefCell::new(None),
+            vim_mode: Cell::new(VimMode::Off),
             on_analyzed: RefCell::new(Vec::new()),
             on_cursor: RefCell::new(Vec::new()),
             on_vim: RefCell::new(Vec::new()),
@@ -378,6 +380,18 @@ impl Editor {
         });
 
         smooth_wheel(&ed.scroller);
+        // On the scroller: capture runs parent first, so this sees arrow
+        // keys before the vim controller on the view does.
+        let arrows = gtk::EventControllerKey::new();
+        arrows.set_propagation_phase(gtk::PropagationPhase::Capture);
+        arrows.connect_key_pressed(clone!(
+            #[weak(rename_to = ed)]
+            ed,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, state| ed.vim_arrow(key, state)
+        ));
+        ed.scroller.add_controller(arrows);
         ed.buffer.connect_changed(clone!(
             #[weak(rename_to = ed)]
             ed,
@@ -1190,6 +1204,40 @@ impl Editor {
         }
     }
 
+    /// Up and Down move through a wrapped paragraph one visual line at a
+    /// time, as they do without vim; vim itself would jump over the whole
+    /// paragraph. A pending count or operator (`3`, `d`) keeps vim's meaning.
+    fn vim_arrow(&self, key: gdk::Key, state: gdk::ModifierType) -> glib::Propagation {
+        let down = match key {
+            gdk::Key::Down | gdk::Key::KP_Down => true,
+            gdk::Key::Up | gdk::Key::KP_Up => false,
+            _ => return glib::Propagation::Proceed,
+        };
+        let mods = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SHIFT_MASK;
+        if state.intersects(mods) || self.view.wrap_mode() == gtk::WrapMode::None {
+            return glib::Propagation::Proceed;
+        }
+        let pending = match self.vim.borrow().as_ref() {
+            Some((ctx, _)) => !ctx.command_text().is_empty(),
+            None => return glib::Propagation::Proceed,
+        };
+        let mode = self.vim_mode.get();
+        if pending || !matches!(mode, VimMode::Normal | VimMode::Insert | VimMode::Replace) {
+            return glib::Propagation::Proceed;
+        }
+        self.view.emit_move_cursor(gtk::MovementStep::DisplayLines, if down { 1 } else { -1 }, false);
+        // Normal mode sits on a character, never past the end of a line.
+        if mode == VimMode::Normal {
+            let it = self.buffer.iter_at_mark(&self.buffer.get_insert());
+            if it.ends_line() && !it.starts_line() {
+                let mut back = it;
+                back.backward_char();
+                self.buffer.place_cursor(&back);
+            }
+        }
+        glib::Propagation::Stop
+    }
+
     pub fn set_vim(self: &Rc<Self>, on: bool) {
         let has = self.vim.borrow().is_some();
         if on == has {
@@ -1202,6 +1250,7 @@ impl Editor {
             key.set_propagation_phase(gtk::PropagationPhase::Capture);
             self.view.add_controller(key.clone());
             ctx.set_client_widget(Some(&self.view));
+            self.vim_mode.set(VimMode::Normal);
 
             let update = clone!(
                 #[weak(rename_to = ed)]
@@ -1220,6 +1269,7 @@ impl Editor {
                     } else {
                         VimMode::Normal
                     };
+                    ed.vim_mode.set(mode);
                     let shown = if mode == VimMode::Command { bar } else { keys };
                     ed.emit_vim(mode, shown);
                 }
@@ -1266,6 +1316,7 @@ impl Editor {
             self.view.remove_controller(&key);
             ctx.set_client_widget(None::<&gtk::Widget>);
             self.view.set_overwrite(false);
+            self.vim_mode.set(VimMode::Off);
             self.emit_vim(VimMode::Off, String::new());
         }
     }
