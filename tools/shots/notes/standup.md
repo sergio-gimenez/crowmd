@@ -1,0 +1,3 @@
+# Standup
+
+- Edge latency report

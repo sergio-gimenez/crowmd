@@ -1,0 +1,78 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Lucent logo" width="112" height="112">
+
+# Lucent
+
+**An extremely simple, fast, lightweight and beautiful Markdown editor.**
+
+<p>
+<a href="https://lucent.sergiogimenez.com"><img alt="Docs" src="https://img.shields.io/badge/docs-lucent.sergiogimenez.com-3a5bd0?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
+<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-1e2b47?style=for-the-badge"></a>
+<br>
+<img alt="GNOME, libadwaita" src="https://img.shields.io/badge/GNOME-libadwaita-4a6fa8?style=for-the-badge&logo=gnome&logoColor=white">
+<img alt="GTK 4" src="https://img.shields.io/badge/GTK-4.18%2B-4a6fa8?style=for-the-badge&logo=gtk&logoColor=white">
+<img alt="Rust 1.85+" src="https://img.shields.io/badge/Rust-1.85%2B-1e2b47?style=for-the-badge&logo=rust&logoColor=white">
+<img alt="Markdown" src="https://img.shields.io/badge/Markdown-WYSIWYG-0c1322?style=for-the-badge&logo=markdown&logoColor=white">
+</p>
+
+For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside<br>
+while you write, math and diagrams are drawn in place, and your desktop shows through the window.
+
+[**Documentation**](https://lucent.sergiogimenez.com) ·
+[Get started](https://lucent.sergiogimenez.com/start/) ·
+[Brand guidelines](docs/brand.md)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-dark.webp">
+  <img src="docs/assets/readme-light.webp" alt="Lucent in Write mode: a note with inline and display math, a callout and a flowchart">
+</picture>
+
+</div>
+
+## Highlights
+
+- **Write what you read.** In Write mode `**bold**` reads as **bold** and `# Title` as a title. The marks come back on the line your cursor is on.
+- **Math, drawn.** LaTeX between `$…$` and `$$…$$` is typeset by MathJax and drawn as vector shapes inside the editor, inline and on its own line.
+- **Diagrams in place.** A fenced `mermaid` block becomes a diagram in the colors of your scheme, in the editor and in the preview.
+- **Four views.** Write, Source, Split and Preview (<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>). In Split the panes scroll together, and a double-click on the page finds its line.
+- **Glass, six ways.** The window is translucent. Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized, each in light and dark, tint the glass and color the code.
+- **Vim motions, if you want them.** Normal, insert, visual and replace modes; `:w` saves and `:q` closes.
+- **GitHub Markdown and more.** Tables, task lists you can tick, footnotes, alerts (`> [!NOTE]`), front matter, emoji shortcodes and images. <kbd>Ctrl</kbd>+click follows a link.
+- **Small and quick.** One 7.5 MB program (5.8 MB without diagrams) on your system's GTK and WebKitGTK, no bundled browser. As you type it restyles only the lines you changed.
+
+## Install
+
+Lucent builds from source. It needs Rust 1.85 or newer and the GNOME 48 libraries: GTK 4.18, libadwaita 1.7, GtkSourceView 5.16 and WebKitGTK 6.0 (2.50 or newer). It is tested on Debian 13.
+
+```sh
+# Debian 13
+sudo apt install cargo libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libwebkitgtk-6.0-dev
+# Fedora
+sudo dnf install cargo gtk4-devel libadwaita-devel gtksourceview5-devel webkitgtk6.0-devel
+# Arch
+sudo pacman -S rust gtk4 libadwaita gtksourceview5 webkitgtk-6.0
+```
+
+```sh
+git clone https://github.com/sergio-gimenez/lucent.git
+cd lucent
+make install        # the program, its icon and desktop file, under ~/.local
+lucent notes.md
+```
+
+`make uninstall` removes them again. For a smaller build without Mermaid, run `cargo build --release --no-default-features`.
+
+## Develop
+
+`cargo test` runs the unit tests. Debug builds read a `LUCENT_SCRIPT` of steps (open, type, shot, verify…) that drives the app headless, and `tools/shots/shots.sh` uses it to take every screenshot in [docs/assets](docs/assets) under Xvfb. See [Develop](https://lucent.sergiogimenez.com/develop/).
+
+## Credits
+
+Lucent stands on [GTK](https://gtk.org), [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/), [GtkSourceView](https://wiki.gnome.org/Projects/GtkSourceView) and [WebKitGTK](https://webkitgtk.org). It bundles [MathJax](https://www.mathjax.org) (Apache 2.0) and [Mermaid](https://mermaid.js.org) (MIT), and parses Markdown with [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark) and [comrak](https://github.com/kivikakk/comrak).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

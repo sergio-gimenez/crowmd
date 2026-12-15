@@ -17,6 +17,9 @@ fn shot(path: &str) {
     let (width, height) = (win.width(), win.height());
     let paintable = gtk::WidgetPaintable::new(Some(win));
     let snap = gtk::Snapshot::new();
+    // At the display's scale, so GDK_SCALE=2 gives a sharp 2x image.
+    let scale = win.scale_factor() as f32;
+    snap.scale(scale, scale);
     paintable.snapshot(&snap, width as f64, height as f64);
     let Some(node) = snap.to_node() else { return };
     let Some(renderer) = win.native().and_then(|n| n.renderer()) else { return };
