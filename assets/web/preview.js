@@ -5,8 +5,9 @@
   "use strict";
   const ASSETS = document.documentElement.dataset.assets;
   const NONCE = document.currentScript ? document.currentScript.nonce : "";
-  const root = document.getElementById("doc");
-  const empty = document.getElementById("empty");
+  // Capitals, because headings get lowercase ids from their own text.
+  const root = document.getElementById("Page");
+  const empty = document.getElementById("Empty");
 
   const post = (msg) => {
     try {

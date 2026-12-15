@@ -62,8 +62,8 @@ fn shell(base: &str, nonce: &str) -> String {
 <script nonce="{nonce}" src="{assets}/mathjax/tex-svg-full.js"></script>
 </head>
 <body class="serif">
-<main id="doc"></main>
-<div id="empty">Nothing to preview yet</div>
+<main id="Page"></main>
+<div id="Empty">Nothing to preview yet</div>
 <script nonce="{nonce}" src="{assets}/preview.js"></script>
 </body>
 </html>"#

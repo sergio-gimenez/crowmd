@@ -50,17 +50,17 @@ body.sans {
   font-feature-settings: "cv11", "ss01";
 }
 
-#doc {
+#Page {
   max-width: 38em;
   margin: 0 auto;
   padding: 52px 44px 45vh;
 }
 
-body.sans #doc {
+body.sans #Page {
   max-width: 44em;
 }
 
-#empty {
+#Empty {
   position: fixed;
   inset: 0;
   display: grid;
@@ -70,7 +70,7 @@ body.sans #doc {
   pointer-events: none;
 }
 
-#empty[hidden] {
+#Empty[hidden] {
   display: none;
 }
 
@@ -542,7 +542,7 @@ sup a[data-footnote-ref], a.footnote-ref {
 
 @media print {
   body { color: #1d1d1f; }
-  #doc { padding: 0; max-width: none; }
+  #Page { padding: 0; max-width: none; }
   .code-bar { display: none; }
   pre, .mermaid-block, .markdown-alert, table { break-inside: avoid; }
 }
