@@ -33,6 +33,11 @@
     <mediatype>text/markdown</mediatype>
   </provides>
   <releases>
+    <release version="0.1.1" date="2026-12-15">
+      <description>
+        <p>Fixes a crash in Write mode when clicking in the space below a line with hidden markup, such as a link or bold text.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-15"/>
   </releases>
 </component>
