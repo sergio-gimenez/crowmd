@@ -33,9 +33,10 @@ const ICONS: &[(&str, &str)] = &[
 ];
 
 fn install_icons() {
-    // Unthemed icons: GTK finds them directly in a search-path directory.
+    // In a theme's layout: loose in a search path, GTK wouldn't recolor them
+    // to the text color, and they'd stay near-black on dark.
     let root = glib::user_cache_dir().join("lucent").join("icons");
-    let dir = root.clone();
+    let dir = root.join("hicolor/scalable/actions");
     let _ = std::fs::create_dir_all(&dir);
     for (name, svg) in ICONS {
         let p = dir.join(format!("{name}.svg"));
