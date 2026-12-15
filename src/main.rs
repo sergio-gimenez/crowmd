@@ -22,14 +22,14 @@ use gtk::{gdk, gio, glib};
 
 use window::Window;
 
-const APP_ID: &str = "app.lucent.Lucent";
+const APP_ID: &str = "com.sergiogimenez.Lucent";
 
 const ICONS: &[(&str, &str)] = &[
     ("lucent-write-symbolic", include_str!("../data/icons/lucent-write-symbolic.svg")),
     ("lucent-source-symbolic", include_str!("../data/icons/lucent-source-symbolic.svg")),
     ("lucent-split-symbolic", include_str!("../data/icons/lucent-split-symbolic.svg")),
     ("lucent-preview-symbolic", include_str!("../data/icons/lucent-preview-symbolic.svg")),
-    ("app.lucent.Lucent", include_str!("../data/app.lucent.Lucent.svg")),
+    ("com.sergiogimenez.Lucent", include_str!("../data/com.sergiogimenez.Lucent.svg")),
 ];
 
 fn install_icons() {
@@ -101,7 +101,12 @@ fn add_app_actions(app: &adw::Application) {
             .application_name("Lucent")
             .application_icon(APP_ID)
             .version(env!("CARGO_PKG_VERSION"))
-            .comments("A translucent Markdown editor with vim motions, LaTeX and Mermaid.")
+            .comments("An extremely simple, fast, lightweight and beautiful Markdown editor.")
+            .developer_name("Sergio Gimenez")
+            .website("https://lucent.sergiogimenez.com")
+            .issue_url("https://github.com/sergio-gimenez/lucent/issues")
+            .copyright("© 2026 Sergio Gimenez")
+            .license_type(gtk::License::MitX11)
             .build();
         about.add_legal_section("MathJax", Some("© The MathJax Consortium"), gtk::License::Apache20, None);
         if cfg!(feature = "mermaid") {
