@@ -120,7 +120,9 @@ mod imp {
             let b = buf.iter_at_line(lines.1).unwrap_or_else(|| buf.end_iter());
             let (y0, _) = obj.line_yrange(&a);
             let (y1, h1) = obj.line_yrange(&b);
-            Some((y0 as f32, (y1 + h1) as f32))
+            // In Write mode a line's gap is above it, and belongs to the line before.
+            let gap = if self.rich.get() { LINE_GAP as f32 } else { 0.0 };
+            Some((y0 as f32 + gap, (y1 + h1) as f32 + gap))
         }
 
         fn column(&self) -> (f32, f32) {
@@ -284,7 +286,7 @@ mod imp {
                         }
                     }
                     ItemKind::Image { texture, w, h } => {
-                        let r = graphene::Rect::new(left, y1 - h - 10.0, *w, *h);
+                        let r = graphene::Rect::new(left, y0 + 6.0, *w, *h);
                         let rr = gsk::RoundedRect::from_rect(r, 10.0);
                         snapshot.push_rounded_clip(&rr);
                         snapshot.append_texture(texture, &r);
@@ -296,6 +298,14 @@ mod imp {
         }
     }
 }
+
+/// Space between lines in Write mode, in pixels.
+///
+/// It must go above lines (`pixels-above-lines`), never below them. For a
+/// click in the space below a line, GTK (4.18) takes the line's length with
+/// its hidden text for one without it, runs on into the lines that follow,
+/// and aborts: "Byte index … is off the end of the line".
+pub const LINE_GAP: i32 = 7;
 
 /// Space above a display formula, in pixels.
 pub const MATH_PAD: f32 = 8.0;

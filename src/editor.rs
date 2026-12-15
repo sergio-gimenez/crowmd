@@ -18,7 +18,7 @@ use crate::vector::MathShape;
 use crate::palette::{self, Role};
 use crate::settings::Settings;
 use crate::theme::Theme;
-use crate::view::{Item, ItemKind, MdView, Paint};
+use crate::view::{Item, ItemKind, MdView, Paint, LINE_GAP};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum VimMode {
@@ -317,6 +317,9 @@ struct MathFont {
 /// theirs matches the writing font's.
 const TEX_X_HEIGHT: f32 = 0.442;
 
+/// Space above the first line, in pixels.
+const TOP_MARGIN: i32 = 28;
+
 fn touches(lines: (usize, usize), active: (usize, usize)) -> bool {
     lines.0 <= active.1 && active.0 <= lines.1
 }
@@ -333,7 +336,7 @@ impl Editor {
         view.set_buffer(Some(&buffer));
         view.add_css_class("lucent-editor");
         view.set_wrap_mode(gtk::WrapMode::WordChar);
-        view.set_top_margin(28);
+        view.set_top_margin(TOP_MARGIN);
         view.set_bottom_margin(240);
         view.set_auto_indent(true);
         view.set_indent_on_tab(true);
@@ -867,7 +870,7 @@ impl Editor {
         let doc = self.doc.borrow().clone();
         let hit = |l: (usize, usize), a: (usize, usize)| l.0 <= a.1 && a.0 <= l.1;
         for (lines, tag, room) in self.collapses.borrow().iter() {
-            tag.set_pixels_below_lines(if hit(*lines, new) { 0 } else { *room });
+            tag.set_pixels_above_lines(if hit(*lines, new) { LINE_GAP } else { *room });
         }
         for c in self.conceals.borrow().iter() {
             let was = hit(c.lines, old);
@@ -951,7 +954,7 @@ impl Editor {
                 extra.push(Conceal { range: start..line_end(b.lines.1), lines: b.lines, slot: 0 });
                 let tag = gtk::TextTag::new(None);
                 let is_active = b.lines.0 <= active.1 && active.0 <= b.lines.1;
-                tag.set_pixels_below_lines(if is_active { 0 } else { room });
+                tag.set_pixels_above_lines(if is_active { LINE_GAP } else { room });
                 self.buffer.tag_table().add(&tag);
                 let last = doc.line_starts.get(b.lines.1).copied().unwrap_or(0);
                 let next = doc.line_starts.get(b.lines.1 + 1).copied().unwrap_or(text.len());
@@ -987,7 +990,7 @@ impl Editor {
                     let scale = (col.min(620.0) / tw).min(340.0 / th).min(1.0);
                     let (w, h) = ((tw * scale).round(), (th * scale).round());
                     let tag = gtk::TextTag::new(None);
-                    tag.set_pixels_below_lines(h as i32 + 16);
+                    tag.set_pixels_above_lines(LINE_GAP + h as i32 + 16);
                     self.buffer.tag_table().add(&tag);
                     let line_start = self.buffer.iter_at_line(lines.1).unwrap_or_else(|| self.buffer.end_iter());
                     let mut line_end = line_start;
@@ -1051,12 +1054,17 @@ impl Editor {
         if rich {
             self.view.remove_css_class("source");
             self.view.add_css_class("rich");
-            self.view.set_pixels_below_lines(7);
+            // All spacing goes above the lines: see LINE_GAP.
+            self.view.set_pixels_above_lines(LINE_GAP);
+            self.view.set_pixels_below_lines(0);
+            self.view.set_top_margin(TOP_MARGIN - LINE_GAP);
             self.view.set_pixels_inside_wrap(3);
         } else {
             self.view.remove_css_class("rich");
             self.view.add_css_class("source");
+            self.view.set_pixels_above_lines(0);
             self.view.set_pixels_below_lines(2);
+            self.view.set_top_margin(TOP_MARGIN);
             self.view.set_pixels_inside_wrap(1);
         }
         self.view.set_column(if centered { if rich { 720 } else { 860 } } else { 0 }, if centered { 40 } else { 28 });
@@ -1113,8 +1121,8 @@ impl Editor {
             tag.set_foreground_rgba(Some(&palette::gdk(c.heading, if i == 5 { 0.75 } else { 1.0 })));
             tag.set_weight(weights[i]);
             tag.set_scale(if rich { scales[i] } else { 1.0 });
-            tag.set_pixels_above_lines(if rich { above[i] } else { 0 });
-            tag.set_pixels_below_lines(if rich { 6 } else { 0 });
+            tag.set_pixels_above_lines(if rich { above[i] + LINE_GAP } else { 0 });
+            tag.set_pixels_below_lines(0);
         }
         t.strong.set_weight(700);
         t.emph.set_style(pango::Style::Italic);
