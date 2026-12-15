@@ -37,7 +37,8 @@ shot() {
 shot dark write adwaita 1180x960 "goto 1; sleep 1500; shot $raw/hero-dark.png; \
     action win.toggle-sidebar; sleep 800; shot $raw/sidebar-dark.png"
 # Short, so the page ends above the diagram, which scrolls sideways when wider than the column.
-shot dark preview adwaita 1180x700 "sleep 2500; shot $raw/preview-dark.png"
+# Lucent never starts in Preview, so switch to it.
+shot dark write adwaita 1180x700 "action win.mode-4; sleep 2500; shot $raw/preview-dark.png"
 shot light write adwaita 1180x960 "goto 1; sleep 1500; shot $raw/hero-light.png"
 shot dark split adwaita 1180x780 "sleep 1000; goto 1; sleep 1500; shot $raw/split-dark.png"
 shot light split adwaita 1180x780 "sleep 1000; goto 1; sleep 1500; shot $raw/split-light.png"

@@ -1,0 +1,373 @@
+/* Lucent's brand on Zensical: see docs/brand.md. Navy and frost, one accent,
+   and four lights that only show behind the glass. */
+
+:root {
+  --lc-night: #0c1322;
+  --lc-ink: #1e2b47;
+  --lc-slate: #4a6fa8;
+  --lc-frost: #eef2fb;
+  --lc-lumen: #8aa8ff;
+  --lc-deep: #3a5bd0;
+  --lc-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --lc-radius: 12px;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--lc-deep);
+  --md-primary-fg-color--light: var(--lc-slate);
+  --md-primary-fg-color--dark: var(--lc-ink);
+  --md-accent-fg-color: var(--lc-deep);
+  --md-typeset-a-color: var(--lc-deep);
+  --md-default-bg-color: #f8faff;
+  --md-default-fg-color: rgba(30, 43, 71, 0.95);
+  --md-default-fg-color--light: rgba(30, 43, 71, 0.74);
+  --md-default-fg-color--lightest: rgba(30, 43, 71, 0.12);
+  --md-typeset-color: var(--lc-ink);
+  --md-code-bg-color: var(--lc-frost);
+
+  --lc-heading: var(--lc-ink);
+  --lc-action-fg: #ffffff;
+  --lc-action-hover: #2f4cb4;
+  --lc-glass: rgba(255, 255, 255, 0.5);
+  --lc-glass-edge: rgba(30, 43, 71, 0.22);
+  /* frame.py's light backdrop. */
+  --lc-light-1: #9db8ff;
+  --lc-light-2: #cfb0f5;
+  --lc-light-3: #93ddd4;
+  --lc-light-4: #ffc3d4;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 221;
+  --md-primary-fg-color: var(--lc-lumen);
+  --md-primary-fg-color--light: #b7c8ff;
+  --md-primary-fg-color--dark: var(--lc-slate);
+  --md-accent-fg-color: #b7c8ff;
+  --md-typeset-a-color: var(--lc-lumen);
+  --md-default-bg-color: var(--lc-night);
+  --md-default-fg-color: rgba(230, 235, 246, 0.95);
+  --md-default-fg-color--light: rgba(205, 215, 236, 0.82);
+  --md-default-fg-color--lightest: rgba(255, 255, 255, 0.13);
+  --md-typeset-color: #dde4f3;
+  --md-code-bg-color: #162035;
+
+  --lc-heading: #ffffff;
+  --lc-action-fg: var(--lc-night);
+  --lc-action-hover: #a9c0ff;
+  --lc-glass: rgba(255, 255, 255, 0.14);
+  --lc-glass-edge: rgba(255, 255, 255, 0.35);
+  --lc-light-1: #3d63e0;
+  --lc-light-2: #7b4fd6;
+  --lc-light-3: #1f9e9a;
+  --lc-light-4: #d0628f;
+}
+
+/* Headings in the serif, as in Lucent's own preview. */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  font-family: var(--lc-serif);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--lc-heading);
+}
+
+.md-typeset h1 {
+  font-size: 2.5em;
+  line-height: 1.1;
+}
+
+.md-typeset h2 {
+  font-size: 1.8em;
+  line-height: 1.2;
+}
+
+.md-typeset h3 {
+  font-size: 1.35em;
+}
+
+.md-typeset pre > code,
+.md-typeset .admonition,
+.md-typeset details,
+.md-typeset p > img,
+.md-typeset figure img,
+.md-typeset .tabbed-block img {
+  border-radius: var(--lc-radius);
+}
+
+.md-typeset .md-button {
+  padding: 0.55em 1.6em;
+  border: 1px solid var(--lc-glass-edge);
+  border-radius: 999px;
+  background: var(--lc-glass);
+  color: var(--lc-heading);
+  font-weight: 600;
+}
+
+.md-typeset .md-button:hover {
+  border-color: var(--md-primary-fg-color);
+  background: var(--lc-glass);
+  color: var(--lc-heading);
+}
+
+.md-typeset .md-button--primary {
+  border-color: var(--md-primary-fg-color);
+  background: var(--md-primary-fg-color);
+  color: var(--lc-action-fg);
+}
+
+.md-typeset .md-button--primary:hover {
+  border-color: var(--lc-action-hover);
+  background: var(--lc-action-hover);
+  color: var(--lc-action-fg);
+}
+
+.md-typeset .md-button:focus-visible {
+  outline: 2px solid var(--md-primary-fg-color);
+  outline-offset: 3px;
+}
+
+/* Home: the title on a quiet ground, then the window over the lights. */
+.lc-hero {
+  position: relative;
+  isolation: isolate;
+  padding: 2rem 0 0;
+  text-align: center;
+}
+
+.md-typeset .lc-hero__logo {
+  display: block;
+  margin: 0 auto 0.8rem;
+}
+
+.md-typeset .lc-hero__title {
+  margin: 0 0 0.7rem;
+  font-size: clamp(3.4rem, 14vw, 5.2rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.md-typeset .lc-hero__title .headerlink {
+  display: none;
+}
+
+.md-typeset .lc-hero__tagline {
+  max-width: 32rem;
+  margin: 0 auto 0.8rem;
+  font-family: var(--lc-serif);
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--lc-heading);
+}
+
+.md-typeset .lc-hero__lede {
+  max-width: 33rem;
+  margin: 0 auto 1.3rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .lc-hero__actions {
+  margin: 0;
+}
+
+.lc-hero__actions .md-button {
+  margin: 0.25rem;
+}
+
+.md-typeset .lc-hero__window {
+  position: relative;
+  width: auto;
+  max-width: none;
+  margin: 0 auto;
+}
+
+/* The image carries its own shadow and 70px of room for it at each side.
+   No display here: the theme hides the #only-dark or #only-light one. */
+.md-typeset .lc-hero__window img {
+  position: relative;
+  vertical-align: top;
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 0;
+}
+
+.md-typeset .lc-hero__window p {
+  margin: 0;
+}
+
+/* The lights: four soft blobs across the whole page width, fading out before
+   they reach any text. Each drifts on its own slow loop. */
+.lc-lights {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent 2%, #000 26%, #000 72%, transparent 98%);
+  mask-image: linear-gradient(transparent 2%, #000 26%, #000 72%, transparent 98%);
+}
+
+.lc-lights i {
+  position: absolute;
+  width: 62%;
+  height: 78%;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: lc-drift 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.lc-lights i:nth-child(1) {
+  top: 2%;
+  left: -8%;
+  background: radial-gradient(closest-side, var(--lc-light-1), transparent);
+}
+
+.lc-lights i:nth-child(2) {
+  top: 4%;
+  right: -10%;
+  background: radial-gradient(closest-side, var(--lc-light-2), transparent);
+  animation-duration: 47s;
+  animation-direction: alternate-reverse;
+}
+
+.lc-lights i:nth-child(3) {
+  bottom: -6%;
+  left: 2%;
+  background: radial-gradient(closest-side, var(--lc-light-3), transparent);
+  animation-duration: 53s;
+  animation-direction: alternate-reverse;
+}
+
+.lc-lights i:nth-child(4) {
+  right: 0;
+  bottom: -10%;
+  background: radial-gradient(closest-side, var(--lc-light-4), transparent);
+  animation-duration: 43s;
+}
+
+@keyframes lc-drift {
+  from {
+    transform: translate3d(-5%, -4%, 0) scale(0.94);
+  }
+  to {
+    transform: translate3d(9%, 6%, 0) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-lights i {
+    animation: none;
+  }
+}
+
+/* The lights run edge to edge; don't let them widen the page. */
+.md-container {
+  overflow-x: clip;
+}
+
+/* Features. */
+.md-typeset .lc-features > ul > li {
+  border-color: var(--md-default-fg-color--lightest);
+  border-radius: var(--lc-radius);
+}
+
+.md-typeset .lc-features > ul > li:hover {
+  border-color: var(--md-default-fg-color--lightest);
+  box-shadow: none;
+}
+
+.md-typeset .lc-features .lucide,
+.md-typeset .lc-features .twemoji {
+  color: var(--md-primary-fg-color);
+}
+
+/* Color schemes: three across, two on a phone. */
+.lc-schemes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0;
+}
+
+.md-typeset .lc-schemes figure {
+  width: 100%;
+  margin: 0;
+}
+
+.md-typeset .lc-schemes figure p {
+  margin: 0;
+}
+
+.md-typeset .lc-schemes img {
+  display: block;
+  width: 100%;
+}
+
+.md-typeset .lc-schemes figcaption {
+  margin: 0.4rem 0 0;
+  font-style: normal;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 44.98em) {
+  .lc-schemes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Brand page. */
+.lc-logo-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.md-typeset .lc-logo-row p {
+  display: contents;
+}
+
+.md-typeset .lc-logo-row img {
+  border-radius: 0;
+}
+
+.lc-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.lc-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow: hidden;
+  padding-bottom: 0.7rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: var(--lc-radius);
+  font-size: 0.72rem;
+}
+
+.lc-swatch::before {
+  content: "";
+  height: 3.2rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  background: var(--swatch);
+}
+
+.lc-swatch > * {
+  align-self: flex-start;
+  margin: 0 0.8rem;
+}
+
+.lc-swatch span {
+  color: var(--md-default-fg-color--light);
+}

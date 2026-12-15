@@ -22,6 +22,8 @@ hide:
 </p>
 
 <figure class="lc-hero__window" markdown>
+<div class="lc-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
 ![Lucent in Write mode: a note with inline and display math, a callout and a flowchart, its window translucent over the page](assets/hero-dark.webp#only-dark){ width="1302" height="1082" }
 ![Lucent in Write mode: a note with inline and display math, a callout and a flowchart, its window translucent over the page](assets/hero-light.webp#only-light){ width="1302" height="1082" }
 </figure>
