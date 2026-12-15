@@ -1,0 +1,45 @@
+[package]
+name = "lucent"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+resolver = "3"
+description = "A translucent Markdown editor for GNOME, with vim motions, LaTeX and Mermaid"
+
+[features]
+default = ["mermaid"]
+# Diagrams from ```mermaid blocks. Off, those stay code blocks, and the
+# program is about 1.7 MB smaller.
+mermaid = []
+
+[dependencies]
+roxmltree = "0.20"
+miniz_oxide = "0.8"
+gtk = { package = "gtk4", version = "0.10", features = ["gnome_48"] }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_7"] }
+sourceview = { package = "sourceview5", version = "0.10", features = ["v5_16", "gtk_v4_18"] }
+webkit = { package = "webkit6", version = "0.5", features = ["v2_50", "gtk_v4_18"] }
+comrak = { version = "0.55", default-features = false, features = ["shortcodes"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig", "default-syntaxes"] }
+two-face = { version = "0.5", default-features = false, features = ["syntect-onig"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+miniz_oxide = "0.8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# build.rs compresses the web assets; unoptimized, that takes a while.
+[profile.dev.build-override]
+opt-level = 2
+
+[profile.release.build-override]
+opt-level = 2

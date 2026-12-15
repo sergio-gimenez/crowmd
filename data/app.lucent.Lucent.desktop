@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Lucent
+Comment=Write Markdown on glass, with LaTeX, Mermaid and vim motions
+Exec=lucent %U
+Icon=app.lucent.Lucent
+Terminal=false
+Type=Application
+Categories=Office;TextEditor;Utility;GTK;GNOME;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;notes;editor;latex;mermaid;vim;
+StartupNotify=true
+StartupWMClass=app.lucent.Lucent
