@@ -43,10 +43,12 @@ main() {
         fail "the download doesn't match its checksum, so nothing was installed."
 
     echo "Installing $(dpkg-deb -f "$dir/$deb" Package Version | tr '\n' ' ')..."
-    $sudo apt-get update -qq
+    # One broken repository makes this fail, often one Lucent doesn't need.
+    $sudo apt-get update -qq ||
+        echo "lucent: apt couldn't refresh every repository (see above). Going on." >&2
     # This script is standard input; keep apt away from it.
     $sudo apt-get install -y "$dir/$deb" </dev/null ||
-        fail "apt couldn't install it. Lucent needs Debian 13 or newer."
+        fail "apt couldn't install it (see above). Lucent needs Debian 13 or newer."
 
     echo "Done. Open Lucent from your applications, or run: lucent notes.md"
 }
