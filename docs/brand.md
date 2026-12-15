@@ -13,10 +13,10 @@ The app ID is `com.sergiogimenez.Lucent` and the website is [lucent.sergiogimene
 ## Logo
 
 <div class="lc-logo-row" markdown>
-<img src="../assets/logo.svg" alt="The Lucent logo" width="128" height="128">
-<img src="../assets/logo.svg" alt="" width="64" height="64">
-<img src="../assets/logo.svg" alt="" width="32" height="32">
-<img src="../assets/logo.svg" alt="" width="16" height="16">
+<img src="assets/logo.svg" alt="The Lucent logo" width="128" height="128">
+<img src="assets/logo.svg" alt="" width="64" height="64">
+<img src="assets/logo.svg" alt="" width="32" height="32">
+<img src="assets/logo.svg" alt="" width="16" height="16">
 </div>
 
 The logo is a navy tile in GNOME's icon style with two sheets of glass over it. The back sheet is faint; the front one is frosted, with a `#` and three lines of text on it.
