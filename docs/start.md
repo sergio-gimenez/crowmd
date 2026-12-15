@@ -1,8 +1,26 @@
 # Get started
 
-Lucent builds from source. It needs Rust 1.85 or newer and the GNOME 48 libraries: GTK 4.18, libadwaita 1.7, GtkSourceView 5.16 and WebKitGTK 6.0 (2.50 or newer). It is tested on Debian 13.
+## Install on Debian
 
-## Install
+On Debian 13 or newer, with a 64-bit PC:
+
+```sh
+curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+```
+
+The [script](install.sh) downloads the latest package, checks it and installs it with `apt`, so it asks for your password. Run it again to update.
+
+If you'd rather do it by hand, download `lucent_amd64.deb` from the [latest release](https://github.com/sergio-gimenez/lucent/releases/latest) and run:
+
+```sh
+sudo apt install ./lucent_amd64.deb
+```
+
+Either way, `sudo apt remove lucent` takes it away again.
+
+## Build it yourself
+
+Lucent needs Rust 1.85 or newer and the GNOME 48 libraries: GTK 4.18, libadwaita 1.7, GtkSourceView 5.16 and WebKitGTK 6.0 (2.50 or newer). It is tested on Debian 13.
 
 Get the libraries and Rust:
 
@@ -34,9 +52,9 @@ cd lucent
 make install
 ```
 
-That puts the program, its icon and its desktop file under `~/.local`, so Lucent shows up among your applications. Nothing needs root. If the `lucent` command isn't found in a terminal, add `~/.local/bin` to your `PATH`.
+That puts the program, its icon and its desktop file under `~/.local`, so Lucent shows up among your applications. Nothing needs root. If the `lucent` command isn't found in a terminal, add `~/.local/bin` to your `PATH`. `make uninstall` takes them away again.
 
-`make uninstall` takes them away again.
+On Debian, `make deb` builds the package instead, in `target/deb`.
 
 !!! tip "A smaller build"
     Diagrams need Mermaid, which is 1.7 MB of the program's 7.5 MB. To leave it out, build with `cargo build --release --no-default-features`; the program is then `target/release/lucent`, and `mermaid` blocks stay code blocks.

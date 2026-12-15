@@ -113,10 +113,10 @@ Each one comes in light and dark and follows your GNOME style. [Glass and color 
 
 Lucent is one 7.5 MB program, or 5.8 MB without diagrams. It draws with your system's GTK and WebKitGTK instead of shipping a browser of its own, and as you type it restyles only the lines you changed, so a long document stays as responsive as a short one.
 
+On Debian 13:
+
 ```sh
-git clone https://github.com/sergio-gimenez/lucent.git
-cd lucent
-make install
+curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
 ```
 
 [Get started](start.md){ .md-button .md-button--primary }

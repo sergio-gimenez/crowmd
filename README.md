@@ -45,7 +45,17 @@ while you write, math and diagrams are drawn in place, and your desktop shows th
 
 ## Install
 
-Lucent builds from source. It needs Rust 1.85 or newer and the GNOME 48 libraries: GTK 4.18, libadwaita 1.7, GtkSourceView 5.16 and WebKitGTK 6.0 (2.50 or newer). It is tested on Debian 13.
+On Debian 13 or newer (amd64), this downloads the latest [package](https://github.com/sergio-gimenez/lucent/releases/latest), checks it and installs it with `apt`. Run it again to update.
+
+```sh
+curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+```
+
+`sudo apt remove lucent` removes it.
+
+### From source
+
+It needs Rust 1.85 or newer and the GNOME 48 libraries: GTK 4.18, libadwaita 1.7, GtkSourceView 5.16 and WebKitGTK 6.0 (2.50 or newer). It is tested on Debian 13.
 
 ```sh
 # Debian 13
@@ -63,7 +73,7 @@ make install        # the program, its icon and desktop file, under ~/.local
 lucent notes.md
 ```
 
-`make uninstall` removes them again. For a smaller build without Mermaid, run `cargo build --release --no-default-features`.
+`make uninstall` removes them again, and `make deb` builds the Debian package. For a smaller build without Mermaid, run `cargo build --release --no-default-features`.
 
 ## Develop
 

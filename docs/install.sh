@@ -1,0 +1,54 @@
+#!/bin/sh
+# Installs Lucent, a Markdown editor for GNOME, on Debian 13 or newer:
+#
+#   curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+#
+# It downloads the latest .deb from GitHub, checks its SHA-256 and installs it
+# with apt. Run it again to update. To remove Lucent: sudo apt remove lucent
+set -eu
+
+base=${LUCENT_BASE_URL:-https://github.com/sergio-gimenez/lucent/releases/latest/download}
+guide=https://lucent.sergiogimenez.com/start/
+
+fail() {
+    echo "lucent: $1" >&2
+    echo "Other ways to install it: $guide" >&2
+    exit 1
+}
+
+# In a function, so that a download cut short runs nothing.
+main() {
+    command -v apt-get >/dev/null || fail "this installer needs Debian, or a system based on it."
+    arch=$(dpkg --print-architecture)
+    [ "$arch" = amd64 ] || fail "there is no package for $arch yet, only for amd64."
+    command -v curl >/dev/null || fail "curl is missing."
+
+    if [ "$(id -u)" = 0 ]; then
+        sudo=
+    else
+        command -v sudo >/dev/null || fail "run this as root, or install sudo."
+        sudo=sudo
+    fi
+
+    dir=$(mktemp -d)
+    trap 'rm -rf "${dir:?}"' EXIT
+    trap 'exit 1' INT TERM
+    chmod 755 "$dir" # apt reads the package as its own user
+
+    deb=lucent_amd64.deb
+    echo "Downloading Lucent..."
+    curl -fsSL -o "$dir/$deb" "$base/$deb" || fail "couldn't download $base/$deb"
+    curl -fsSL -o "$dir/$deb.sha256" "$base/$deb.sha256" || fail "couldn't download the checksum."
+    (cd "$dir" && sha256sum --check --status "$deb.sha256") ||
+        fail "the download doesn't match its checksum, so nothing was installed."
+
+    echo "Installing $(dpkg-deb -f "$dir/$deb" Package Version | tr '\n' ' ')..."
+    $sudo apt-get update -qq
+    # This script is standard input; keep apt away from it.
+    $sudo apt-get install -y "$dir/$deb" </dev/null ||
+        fail "apt couldn't install it. Lucent needs Debian 13 or newer."
+
+    echo "Done. Open Lucent from your applications, or run: lucent notes.md"
+}
+
+main "$@"

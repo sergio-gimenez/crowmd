@@ -1,6 +1,6 @@
 # Develop
 
-Lucent is written in Rust, on GTK 4, libadwaita, GtkSourceView and WebKitGTK. [Get started](start.md#install) lists what to install first.
+Lucent is written in Rust, on GTK 4, libadwaita, GtkSourceView and WebKitGTK. [Get started](start.md#build-it-yourself) lists what to install first.
 
 ```sh
 make run FILE=notes.md   # build and open a file
@@ -8,6 +8,7 @@ make test                # unit tests
 make docs                # build this site into public/
 make docs-serve          # preview this site while you edit it
 make shots               # retake every screenshot
+make deb                 # Debian package, in target/deb
 ```
 
 ## How it fits together
@@ -54,6 +55,12 @@ LUCENT_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
 `tools/shots/shots.sh` uses it to take every screenshot on this site, on a virtual display. Run your own scripts under `dbus-run-session` if you have Lucent open, or they go to that window.
 
 `LUCENT_TIMING=1` prints how long each restyle takes.
+
+## Release
+
+1. Raise the version in `Cargo.toml`, and add it to `data/com.sergiogimenez.Lucent.metainfo.xml`.
+2. Run `make deb` on Debian 13.
+3. Publish `lucent_amd64.deb` and `lucent_amd64.deb.sha256` from `target/deb` in a GitHub release. The [installer](install.sh) always takes them from the latest one.
 
 ## This site
 

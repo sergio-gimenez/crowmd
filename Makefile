@@ -1,6 +1,6 @@
 PREFIX ?= $(HOME)/.local
 
-.PHONY: build run install uninstall test docs docs-serve shots
+.PHONY: build run install uninstall test docs docs-serve shots deb
 
 build:
 	cargo build --release
@@ -10,6 +10,10 @@ run:
 
 test:
 	cargo test
+
+# A Debian package, in target/deb. Install it with: sudo apt install ./target/deb/lucent_amd64.deb
+deb:
+	tools/deb.sh
 
 # The website, built into public/ with the Zensical that docs/requirements.txt pins.
 docs: .venv-docs
@@ -31,10 +35,12 @@ install: build
 	install -Dm755 target/release/lucent $(PREFIX)/bin/lucent
 	install -Dm644 data/com.sergiogimenez.Lucent.desktop $(PREFIX)/share/applications/com.sergiogimenez.Lucent.desktop
 	install -Dm644 data/com.sergiogimenez.Lucent.svg $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.Lucent.svg
+	install -Dm644 data/com.sergiogimenez.Lucent.metainfo.xml $(PREFIX)/share/metainfo/com.sergiogimenez.Lucent.metainfo.xml
 	-update-desktop-database $(PREFIX)/share/applications
 	-gtk-update-icon-cache -f -t $(PREFIX)/share/icons/hicolor
 
 uninstall:
 	rm -f $(PREFIX)/bin/lucent \
 	      $(PREFIX)/share/applications/com.sergiogimenez.Lucent.desktop \
+	      $(PREFIX)/share/metainfo/com.sergiogimenez.Lucent.metainfo.xml \
 	      $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.Lucent.svg

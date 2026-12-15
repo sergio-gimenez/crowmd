@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sergiogimenez.Lucent</id>
+  <name>Lucent</name>
+  <summary>Simple, fast and beautiful Markdown editor</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="com.sergiogimenez">
+    <name>Sergio Gimenez</name>
+  </developer>
+  <description>
+    <p>An extremely simple, fast, lightweight and beautiful Markdown editor. The Markdown marks step aside while you write, and your desktop shows through the window.</p>
+    <ul>
+      <li>Four views: Write, Source, Split and Preview</li>
+      <li>LaTeX math and Mermaid diagrams, drawn in place</li>
+      <li>Six color schemes, each in light and dark</li>
+      <li>Optional vim motions</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.sergiogimenez.Lucent.desktop</launchable>
+  <url type="homepage">https://lucent.sergiogimenez.com</url>
+  <url type="bugtracker">https://github.com/sergio-gimenez/lucent/issues</url>
+  <url type="vcs-browser">https://github.com/sergio-gimenez/lucent</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Math, a callout and a diagram in Write mode</caption>
+      <image>https://raw.githubusercontent.com/sergio-gimenez/lucent/main/docs/assets/readme-dark.webp</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>lucent</binary>
+    <mediatype>text/markdown</mediatype>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-15"/>
+  </releases>
+</component>
