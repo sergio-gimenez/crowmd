@@ -392,7 +392,7 @@ impl Editor {
             ed,
             #[upgrade_or]
             glib::Propagation::Proceed,
-            move |_, key, _, state| ed.vim_arrow(key, state)
+            move |_, key, _, state| ed.vim_key(key, state)
         ));
         ed.scroller.add_controller(arrows);
         ed.buffer.connect_changed(clone!(
@@ -1215,7 +1215,14 @@ impl Editor {
     /// Up and Down move through a wrapped paragraph one visual line at a
     /// time, as they do without vim; vim itself would jump over the whole
     /// paragraph. A pending count or operator (`3`, `d`) keeps vim's meaning.
-    fn vim_arrow(&self, key: gdk::Key, state: gdk::ModifierType) -> glib::Propagation {
+    ///
+    /// Also Ctrl+Shift+V, which vim only takes as paste while inserting.
+    fn vim_key(&self, key: gdk::Key, state: gdk::ModifierType) -> glib::Propagation {
+        let ctrl_shift = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
+        if key == gdk::Key::V && state.contains(ctrl_shift) && self.vim_mode.get() == VimMode::Normal {
+            self.view.emit_paste_clipboard();
+            return glib::Propagation::Stop;
+        }
         let down = match key {
             gdk::Key::Down | gdk::Key::KP_Down => true,
             gdk::Key::Up | gdk::Key::KP_Up => false,
@@ -1451,6 +1458,17 @@ impl Editor {
         self.view.grab_focus();
     }
 
+    /// Inserts at a mark, as one undo step, and leaves the cursor after it.
+    pub fn insert_at_mark(&self, mark: &gtk::TextMark, text: &str) {
+        let buf = &self.buffer;
+        buf.begin_user_action();
+        let mut it = buf.iter_at_mark(mark);
+        buf.insert(&mut it, text);
+        buf.place_cursor(&it);
+        buf.end_user_action();
+        self.view.grab_focus();
+    }
+
     pub fn insert_link(&self) {
         let buf = &self.buffer;
         buf.begin_user_action();
@@ -1506,7 +1524,8 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'%' && i + 2 < b.len() + 0 && i + 2 <= b.len() - 1 {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+            // `get`: the two bytes may cut a character in half.
+            if let Some(v) = s.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok()) {
                 out.push(v);
                 i += 3;
                 continue;
@@ -1516,4 +1535,16 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8(out).unwrap_or_else(|_| s.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::percent_decode;
+
+    #[test]
+    fn decodes_image_paths() {
+        assert_eq!(percent_decode("My%20photo%20%281%29.png"), "My photo (1).png");
+        assert_eq!(percent_decode("100%é.png"), "100%é.png");
+        assert_eq!(percent_decode("a%2"), "a%2");
+    }
 }

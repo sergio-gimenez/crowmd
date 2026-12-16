@@ -17,6 +17,7 @@ make deb                 # Debian package, in target/deb
 | --- | --- |
 | `src/window.rs` | The window: views, sidebar, search, opening and saving |
 | `src/editor.rs` | The editor: styling, hidden marks, vim, formatting |
+| `src/images.rs` | Stores pasted and dropped images |
 | `src/view.rs` | Draws math, diagrams, images and code blocks behind the text |
 | `src/markdown.rs` | Parses Markdown for the editor, and makes the preview's HTML |
 | `src/render.rs` | A hidden web view that runs MathJax and Mermaid for Write mode |

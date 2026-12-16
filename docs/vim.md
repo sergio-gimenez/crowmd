@@ -32,6 +32,10 @@ And these are Lucent's:
 | `:q!` | Close without saving |
 | `:wq`, `:x` | Save and close |
 
+## The clipboard
+
+As in vim, `y` and `p` stay inside Lucent. For the system clipboard, put `"+` first: `"+y` copies and `"+p` pastes text. ++ctrl+shift+v++ pastes text and [images](write.md#images), in normal and insert mode.
+
 ## Wrapped lines
 
 A paragraph is often one long line in the file, wrapped over several on screen. The arrow keys move by what you see, one wrapped line at a time. `j` and `k` move by lines in the file, as in vim, and so do arrows with a count: ++3++ then ++down++ goes three lines of the file down.

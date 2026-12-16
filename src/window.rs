@@ -11,6 +11,7 @@ use gtk::{gdk, gio};
 use sourceview::prelude::*;
 
 use crate::editor::{Editor, VimMode};
+use crate::images;
 use crate::markdown::{self, Doc, Heading};
 use crate::preview::Preview;
 use crate::render::Renderer;
@@ -691,26 +692,32 @@ impl Window {
             }
         ));
 
-        // Drop files onto the window.
-        let drop = gtk::DropTarget::new(gio::File::static_type(), gdk::DragAction::COPY);
+        // Drop files anywhere on the window: pictures go into the note, at the
+        // pointer; another file opens. Captured, so the editor and the page
+        // don't take the drop first.
+        let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
+        drop.set_propagation_phase(gtk::PropagationPhase::Capture);
         drop.connect_drop(clone!(
             #[weak(rename_to = w)]
             self,
             #[upgrade_or]
             false,
-            move |_, value, _, _| {
-                let Ok(file) = value.get::<gio::File>() else { return false };
-                glib::spawn_future_local(clone!(
-                    #[weak]
-                    w,
-                    async move {
-                        w.open_file(file).await;
-                    }
-                ));
-                true
+            move |_, value, x, y| {
+                let Ok(list) = value.get::<gdk::FileList>() else { return false };
+                w.dropped(list.files(), x, y)
             }
         ));
         self.win.add_controller(drop);
+
+        self.editor.view.connect_paste_clipboard(clone!(
+            #[weak(rename_to = w)]
+            self,
+            move |view| {
+                if w.paste_image() {
+                    view.stop_signal_emission_by_name("paste-clipboard");
+                }
+            }
+        ));
 
         self.win.connect_close_request(clone!(
             #[weak(rename_to = w)]
@@ -1092,7 +1099,15 @@ impl Window {
     async fn load(self: &Rc<Self>, file: gio::File, keep_cursor: bool) {
         match file.load_contents_future().await {
             Ok((bytes, _)) => {
-                let text = String::from_utf8_lossy(&bytes).replace("\r\n", "\n");
+                // Saving would destroy a picture or any other file that isn't text.
+                let text = match std::str::from_utf8(&bytes) {
+                    Ok(t) if !t.contains('\0') => t.replace("\r\n", "\n"),
+                    _ => {
+                        let name = file.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default();
+                        self.toast(&format!("{name} isn't a UTF-8 text file"));
+                        return;
+                    }
+                };
                 let cursor = self.editor.buffer.cursor_position();
                 let scroll = self.editor.scroller.vadjustment().value();
                 let path = file.path();
@@ -1310,6 +1325,144 @@ impl Window {
             }
             _ => false,
         }
+    }
+
+    // ───────────── pictures ─────────────
+
+    /// Files dropped at `x`, `y` of the window.
+    fn dropped(self: &Rc<Self>, files: Vec<gio::File>, x: f64, y: f64) -> bool {
+        let pictures: Vec<PathBuf> = files.iter().filter_map(|f| f.path()).filter(|p| images::is_image(p)).collect();
+        let view = &self.editor.view;
+        let at = self
+            .win
+            .compute_point(view, &gtk::graphene::Point::new(x as f32, y as f32))
+            .filter(|p| view.is_mapped() && view.contains(p.x() as f64, p.y() as f64))
+            .map(|p| {
+                let (bx, by) = view.window_to_buffer_coords(gtk::TextWindowType::Widget, p.x() as i32, p.y() as i32);
+                view.iter_at_location(bx, by).unwrap_or_else(|| {
+                    // Beside the text: the start or the end of that line.
+                    let (mut it, _) = view.line_at_y(by);
+                    if bx > view.left_margin() && !it.ends_line() {
+                        it.forward_to_line_end();
+                    }
+                    it
+                })
+            });
+        if !pictures.is_empty() {
+            self.add_images(at, move |dir| {
+                let links: std::io::Result<Vec<String>> = pictures.iter().map(|p| images::add_file(dir, p)).collect();
+                links.map(|l| l.join("\n"))
+            });
+            return true;
+        }
+        let Some(file) = files.into_iter().next() else { return false };
+        if file.path().is_none() {
+            // A link dragged from a browser: its address, as text.
+            let mark = self.mark(at);
+            self.editor.insert_at_mark(&mark, &file.uri());
+            self.editor.buffer.delete_mark(&mark);
+            return true;
+        }
+        let w = self.clone();
+        glib::spawn_future_local(async move { w.open_file(file).await });
+        true
+    }
+
+    /// Pastes the clipboard if it holds pictures. `false`: it is for GTK to
+    /// paste as text.
+    fn paste_image(self: &Rc<Self>) -> bool {
+        let clipboard = self.win.clipboard();
+        let formats = clipboard.formats().union_deserialize_types();
+        if formats.contains_type(gdk::FileList::static_type()) {
+            // Files copied in a file manager. What they are is known only once
+            // read, so text has to be pasted from here too.
+            let w = self.clone();
+            glib::spawn_future_local(async move {
+                let read = clipboard.read_value_future(gdk::FileList::static_type(), glib::Priority::DEFAULT).await;
+                let files = read.ok().and_then(|v| v.get::<gdk::FileList>().ok()).map(|l| l.files()).unwrap_or_default();
+                let paths: Vec<PathBuf> = files.iter().filter_map(|f| f.path()).collect();
+                if !paths.is_empty() && paths.len() == files.len() && paths.iter().all(|p| images::is_image(p)) {
+                    w.add_images(None, move |dir| {
+                        let links: std::io::Result<Vec<String>> = paths.iter().map(|p| images::add_file(dir, p)).collect();
+                        links.map(|l| l.join("\n"))
+                    });
+                } else {
+                    w.editor.buffer.paste_clipboard(&clipboard, None, true);
+                }
+            });
+            return true;
+        }
+        // Office programs offer a picture of copied text: the text wins.
+        if formats.contains_type(String::static_type()) || !formats.contains_type(gdk::Texture::static_type()) {
+            return false;
+        }
+        let w = self.clone();
+        glib::spawn_future_local(async move {
+            match clipboard.read_texture_future().await {
+                Ok(Some(texture)) => {
+                    let name = glib::DateTime::now_local()
+                        .and_then(|t| t.format("%Y-%m-%d-%H%M%S"))
+                        .map(|t| format!("{t}.png"))
+                        .unwrap_or_else(|_| "image.png".into());
+                    w.add_images(None, move |dir| images::add_bytes(dir, &name, &texture.save_to_png_bytes()));
+                }
+                Ok(None) => {}
+                Err(e) => w.toast(&format!("Couldn't paste the image: {}", e.message())),
+            }
+        });
+        true
+    }
+
+    /// A mark at `at`, or at the cursor.
+    fn mark(&self, at: Option<gtk::TextIter>) -> gtk::TextMark {
+        let buf = &self.editor.buffer;
+        let at = at.unwrap_or_else(|| buf.iter_at_mark(&buf.get_insert()));
+        buf.create_mark(None, &at, false)
+    }
+
+    /// Runs `store` with the note's folder, off the main thread, and puts the
+    /// Markdown it returns at `at` (if `None`, over the selection or at the
+    /// cursor). A note without a folder is saved first.
+    fn add_images(
+        self: &Rc<Self>,
+        at: Option<gtk::TextIter>,
+        store: impl FnOnce(&Path) -> std::io::Result<String> + Send + 'static,
+    ) {
+        let replace = at.is_none();
+        let mark = self.mark(at);
+        let w = self.clone();
+        glib::spawn_future_local(async move {
+            if w.base_dir().is_some() || w.save_for_images().await {
+                if let Some(dir) = w.base_dir() {
+                    match gio::spawn_blocking(move || store(&dir)).await {
+                        Ok(Ok(text)) => {
+                            let buf = &w.editor.buffer;
+                            buf.begin_user_action();
+                            if replace {
+                                buf.delete_selection(true, true);
+                            }
+                            w.editor.insert_at_mark(&mark, &text);
+                            buf.end_user_action();
+                        }
+                        Ok(Err(e)) => w.toast(&format!("Couldn't add the image: {e}")),
+                        Err(_) => w.toast("Couldn't add the image"),
+                    }
+                }
+            }
+            w.editor.buffer.delete_mark(&mark);
+        });
+    }
+
+    async fn save_for_images(self: &Rc<Self>) -> bool {
+        let dialog = adw::AlertDialog::new(
+            Some("Save the note first?"),
+            Some("Lucent keeps images in an “assets” folder next to the note, so the note needs a place."),
+        );
+        dialog.add_responses(&[("cancel", "Cancel"), ("save", "Save…")]);
+        dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("save"));
+        dialog.set_close_response("cancel");
+        dialog.choose_future(Some(&self.win)).await == "save" && self.save_as().await
     }
 
     fn open_link(self: &Rc<Self>, url: &str) {

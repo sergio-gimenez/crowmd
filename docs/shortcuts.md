@@ -34,6 +34,7 @@
 | ++ctrl+i++ | Italic |
 | ++ctrl+e++ | Inline code |
 | ++ctrl+k++ | Link |
+| ++ctrl+v++ | Paste text, or [an image](write.md#images) |
 | ++ctrl+alt+1++ to ++ctrl+alt+3++ | Heading 1 to 3; again to undo it |
 | ++ctrl+alt+0++ | Plain paragraph |
 | ++ctrl+f++ | Find |
@@ -50,7 +51,8 @@ Bold, italic and code work on the selection, or on the word at the cursor. Press
 | Click a formula or diagram in Write mode | Edit its source |
 | ++ctrl++ and click a link | Open it |
 | Double-click the page in Split | Go to that line in the source |
-| Drop a file on the window | Open it |
+| Drop an image on the window | [Add it to the note](write.md#images) |
+| Drop another file on the window | Open it |
 
 ## App
 

@@ -17,7 +17,7 @@ A document has four views. Switch with the buttons in the header bar or the keyb
 `**bold**` reads as **bold** and `# Title` as a title. Put the cursor on a line and its marks come back, so you always edit the real Markdown.
 
 - **Math and diagrams** are drawn in place. [More about them](math.md).
-- **Images** on your disk show under their line. Web images show in Split and Preview.
+- **Images** on your disk show in place. Web images show in Split and Preview. [Adding images](#images).
 - **Checkboxes** tick with a click.
 - **Links** open with ++ctrl++ and a click: web links in your browser, links to other Markdown files in Lucent.
 
@@ -35,6 +35,21 @@ The two sides scroll together. Double-click anything on the page to jump to its 
 ![Preview: the page alone, set in a serif for reading](assets/preview.webp)
 
 The page is set in a serif for reading; Preferences has a sans too. Checkboxes work here as well, and ticking one changes the source. ++ctrl+p++ prints the page or saves it as a PDF, from any view.
+
+## Images
+
+Paste a screenshot with ++ctrl+v++, or drop an image file where you want it. Lucent puts it in an `assets` folder next to the note and links it:
+
+```markdown
+![shot](assets/shot.png)
+```
+
+- The link is relative, so the note and its `assets` folder can move together.
+- An image already in the note's folder, or in one inside it, is linked where it is.
+- Nothing is overwritten: a second `shot.png` becomes `shot-2.png`.
+- Removing the link leaves the file, since another note may use it.
+
+A new note has no folder yet, so Lucent asks you to save it first.
 
 ## Find your way
 

@@ -4,6 +4,7 @@
 mod devtools;
 mod editor;
 mod highlight;
+mod images;
 mod markdown;
 mod palette;
 mod prefs;
