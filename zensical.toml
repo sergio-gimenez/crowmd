@@ -14,7 +14,7 @@ nav = [
   { "Guide" = [
     { "Write, split and preview" = "write.md" },
     { "Math and diagrams" = "math.md" },
-    { "Glass and color schemes" = "look.md" },
+    { "Color schemes and type" = "look.md" },
     { "Vim motions" = "vim.md" },
   ]},
   { "Keyboard shortcuts" = "shortcuts.md" },

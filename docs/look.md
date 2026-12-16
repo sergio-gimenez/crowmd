@@ -1,14 +1,8 @@
-# Glass and color schemes
-
-## The glass
-
-The window is translucent, so your desktop shows through it. In **Preferences → Appearance**, *Opacity* goes from 50% to 100% and starts at 86%. *Tint with the color scheme* colors the glass to match the scheme; off, it uses GNOME's plain surface.
-
-GNOME doesn't blur what is behind a window. For frosted glass, install the [Blur my Shell](https://extensions.gnome.org/extension/3193/blur-my-shell/) extension and turn on its blur for applications.
+# Color schemes and type
 
 ## Color schemes
 
-A scheme colors the code, the Markdown marks, the diagrams and the glass itself.
+A scheme colors the code, the Markdown marks, the diagrams and the window. Pick one in **Preferences → Appearance**. To keep GNOME's plain background, turn off *Color the window too*.
 
 <div class="lc-schemes" markdown>
 

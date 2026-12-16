@@ -1,4 +1,4 @@
-//! Color schemes. One palette drives everything: the glass tint of the
+//! Color schemes. One palette drives everything: the background of the
 //! window, the Markdown styling in the editor, the syntax colors of code
 //! blocks (editor and preview) and the preview stylesheet.
 
@@ -66,7 +66,7 @@ impl Role {
 
 #[derive(Debug)]
 pub struct Colors {
-    /// Glass tint: the scheme's own background.
+    /// The scheme's own background.
     pub bg: &'static str,
     /// Slightly separated surface for the sidebar and the preview sheet.
     pub surface: &'static str,

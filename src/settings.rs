@@ -11,9 +11,7 @@ pub struct Settings {
     /// "system", "light" or "dark".
     pub style: String,
     pub palette: String,
-    /// Opacity of the window glass, 0.5..=1.0.
-    pub opacity: f64,
-    /// Tint the glass with the color scheme's background.
+    /// Color the window with the scheme's own background.
     pub tint: bool,
     pub vim: bool,
     pub writing_font: String,
@@ -40,7 +38,6 @@ impl Default for Settings {
         Self {
             style: "system".into(),
             palette: "adwaita".into(),
-            opacity: 0.86,
             tint: true,
             vim: false,
             writing_font: "Inter 12".into(),

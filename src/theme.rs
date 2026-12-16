@@ -1,5 +1,5 @@
 //! Turns settings + system appearance into the app's look: GTK CSS for the
-//! glass, a GtkSourceView scheme for cursor/selection, and the variables the
+//! window, a GtkSourceView scheme for cursor/selection, and the variables the
 //! preview stylesheet consumes.
 
 use std::cell::RefCell;
@@ -15,7 +15,6 @@ pub struct Theme {
     pub dark: bool,
     pub palette: &'static Palette,
     pub accent: String,
-    pub opacity: f64,
     pub tint: bool,
     pub serif: bool,
     pub writing_font: String,
@@ -37,7 +36,6 @@ impl Theme {
             dark,
             palette,
             accent,
-            opacity: s.opacity.clamp(0.4, 1.0),
             tint: s.tint,
             serif: s.preview_serif,
             writing_font: s.writing_font.clone(),
@@ -105,7 +103,6 @@ pub fn gtk_css(t: &Theme) -> String {
     let c = t.colors();
     let bg = t.bg();
     let surface = t.surface();
-    let a = t.opacity;
     let fg = if t.tint { c.fg } else { if t.dark { "#ffffff" } else { "#000006" } };
     let popover = if t.dark { mix(bg, "#ffffff", 0.07) } else { mix(bg, "#ffffff", 0.6) };
     let accent = &t.accent;
@@ -136,7 +133,7 @@ pub fn gtk_css(t: &Theme) -> String {
   {window_fg}
 }}
 window.lucent, window.lucent.background {{
-  background-color: {win};
+  background-color: {bg};
 }}
 window.lucent .lucent-sidebar {{
   background-color: {side};
@@ -160,11 +157,10 @@ textview.lucent-editor.source {{ {code} }}
 textview.lucent-editor > text selection {{ background-color: {sel}; }}
 .scheme-card.selected {{ box-shadow: 0 0 0 2px {accent}; }}
 "#,
-        win = rgba(bg, a),
-        side = rgba(surface, (a * 0.9 + 0.05).min(1.0) * 0.55),
+        side = rgba(surface, 0.52),
         seam0 = rgba(fg, 0.0),
         seam1 = rgba(fg, if t.dark { 0.16 } else { 0.14 }),
-        sheet = rgba(surface, (a + 0.06).min(1.0) * 0.5),
+        sheet = rgba(surface, 0.5),
         vim_normal_bg = rgba(vim_normal, 0.16),
         vim_insert_bg = rgba(vim_insert, 0.16),
         vim_visual_bg = rgba(vim_visual, 0.18),
@@ -175,7 +171,7 @@ textview.lucent-editor > text selection {{ background-color: {sel}; }}
         writing = font_css(&t.writing_font),
         code = font_css(&t.code_font),
         sel = rgba(accent, 0.3),
-        chip = rgba(bg, (a + 0.08).min(0.96)),
+        chip = rgba(bg, 0.96),
         chip_edge = rgba(fg, 0.07),
     )
 }
@@ -291,7 +287,7 @@ pub fn preview_json(t: &Theme) -> String {
     put("--yellow", c.yellow.to_string());
     put("--blue", c.blue.to_string());
     put("--purple", c.purple.to_string());
-    put("--sheet", rgba(t.surface(), (t.opacity + 0.06).min(1.0) * 0.5));
+    put("--sheet", rgba(t.surface(), 0.5));
     put("--code-font", format!("\"{}\"", t.code_family()));
     for r in Role::ALL {
         put(&format!("--tk-{}", r.class()), c.role(r).to_string());

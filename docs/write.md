@@ -11,8 +11,8 @@ A document has four views. Switch with the buttons in the header bar or the keyb
 
 ## Write
 
-![Lucent in Write mode: a note with math, a callout and a flowchart](assets/readme-dark.webp#only-dark)
-![Lucent in Write mode: a note with math, a callout and a flowchart](assets/readme-light.webp#only-light)
+![Lucent in Write mode: a note with math, a callout and a flowchart](assets/hero-dark.webp#only-dark)
+![Lucent in Write mode: a note with math, a callout and a flowchart](assets/hero-light.webp#only-light)
 
 `**bold**` reads as **bold** and `# Title` as a title. Put the cursor on a line and its marks come back, so you always edit the real Markdown.
 

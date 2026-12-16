@@ -14,7 +14,7 @@ hide:
 
 <p class="lc-hero__tagline">An extremely simple, fast, lightweight and beautiful Markdown editor.</p>
 
-<p class="lc-hero__lede">For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside while you write, math and diagrams are drawn in place, and your desktop shows through the window.</p>
+<p class="lc-hero__lede">For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside while you write, and math and diagrams are drawn in place.</p>
 
 <p class="lc-hero__actions" markdown>
 [Get started](start.md){ .md-button .md-button--primary }
@@ -22,10 +22,8 @@ hide:
 </p>
 
 <figure class="lc-hero__window" markdown>
-<div class="lc-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
-![Lucent in Write mode: a note with inline and display math, a callout and a flowchart, its window translucent over the page](assets/hero-dark.webp#only-dark){ width="1302" height="1082" }
-![Lucent in Write mode: a note with inline and display math, a callout and a flowchart, its window translucent over the page](assets/hero-light.webp#only-light){ width="1302" height="1082" }
+![Lucent in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-dark.webp#only-dark){ width="1302" height="1082" }
+![Lucent in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-light.webp#only-light){ width="1302" height="1082" }
 </figure>
 
 </div>
@@ -58,11 +56,11 @@ hide:
 
     Write, Source, Split and Preview, one keystroke apart. In Split the two panes scroll together, and a double-click on the page finds its line.
 
--   :lucide-palette: **Glass, six ways**
+-   :lucide-palette: **Six color schemes**
 
     ---
 
-    The window is translucent. Six color schemes, each in light and dark, tint the glass and color the code: Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized.
+    Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized, each in light and dark. They color the window, the code and the diagrams.
 
 -   :lucide-keyboard: **Vim motions, if you want them**
 
@@ -81,8 +79,8 @@ hide:
 
 === "Write"
 
-    ![Write view: headings, math and a diagram rendered in the editor itself](assets/readme-dark.webp#only-dark)
-    ![Write view: headings, math and a diagram rendered in the editor itself](assets/readme-light.webp#only-light)
+    ![Write view: headings, math and a diagram rendered in the editor itself](assets/hero-dark.webp#only-dark)
+    ![Write view: headings, math and a diagram rendered in the editor itself](assets/hero-light.webp#only-light)
 
 === "Preview"
 
@@ -107,7 +105,7 @@ hide:
 
 </div>
 
-Each one comes in light and dark and follows your GNOME style. [Glass and color schemes](look.md) shows how to tune the glass.
+Each one comes in light and dark and follows your GNOME style. [Color schemes and type](look.md) shows how to choose one, and your fonts.
 
 ## Small and quick
 

@@ -17,7 +17,7 @@
 </p>
 
 For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside<br>
-while you write, math and diagrams are drawn in place, and your desktop shows through the window.
+while you write, and math and diagrams are drawn in place.
 
 [**Documentation**](https://lucent.sergiogimenez.com) ·
 [Get started](https://lucent.sergiogimenez.com/start/) ·
@@ -26,8 +26,8 @@ while you write, math and diagrams are drawn in place, and your desktop shows th
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-dark.webp">
-  <img src="docs/assets/readme-light.webp" alt="Lucent in Write mode: a note with inline and display math, a callout and a flowchart">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
+  <img src="docs/assets/hero-light.webp" alt="Lucent in Write mode: a note with inline and display math, a callout and a flowchart">
 </picture>
 
 </div>
@@ -38,7 +38,7 @@ while you write, math and diagrams are drawn in place, and your desktop shows th
 - **Math, drawn.** LaTeX between `$…$` and `$$…$$` is typeset by MathJax and drawn as vector shapes inside the editor, inline and on its own line.
 - **Diagrams in place.** A fenced `mermaid` block becomes a diagram in the colors of your scheme, in the editor and in the preview.
 - **Four views.** Write, Source, Split and Preview (<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>). In Split the panes scroll together, and a double-click on the page finds its line.
-- **Glass, six ways.** The window is translucent. Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized, each in light and dark, tint the glass and color the code.
+- **Six color schemes.** Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized, each in light and dark. They color the window, the code and the diagrams.
 - **Vim motions, if you want them.** Normal, insert, visual and replace modes; `:w` saves and `:q` closes.
 - **GitHub Markdown and more.** Tables, task lists you can tick, footnotes, alerts (`> [!NOTE]`), front matter, emoji shortcodes and images. <kbd>Ctrl</kbd>+click follows a link.
 - **Small and quick.** One 7.5 MB program (5.8 MB without diagrams) on your system's GTK and WebKitGTK, no bundled browser. As you type it restyles only the lines you changed.

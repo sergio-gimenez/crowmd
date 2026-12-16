@@ -1,4 +1,4 @@
-//! Lucent: a translucent Markdown editor for GNOME.
+//! Lucent: a Markdown editor for GNOME.
 
 #[cfg(debug_assertions)]
 mod devtools;

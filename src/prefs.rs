@@ -19,7 +19,7 @@ fn switch_row(title: &str, subtitle: Option<&str>, value: bool, set: fn(&mut set
     row
 }
 
-/// A small painting of the scheme: its glass and a few lines of code.
+/// A small painting of the scheme: its background and a few lines of code.
 fn scheme_card(p: &'static palette::Palette, dark: bool) -> gtk::Widget {
     let c = p.colors(dark);
     let area = gtk::DrawingArea::new();
@@ -99,7 +99,7 @@ pub fn show(parent: &impl IsA<gtk::Widget>) {
 
     let scheme_group = adw::PreferencesGroup::builder()
         .title("Color scheme")
-        .description("Colors the code, the Markdown marks and the glass itself")
+        .description("Colors the code, the Markdown marks and the window")
         .build();
     let flow = gtk::FlowBox::builder()
         .selection_mode(gtk::SelectionMode::Single)
@@ -126,33 +126,16 @@ pub fn show(parent: &impl IsA<gtk::Widget>) {
         settings::update(|s| s.palette = id);
     });
     scheme_group.add(&flow);
-    page.add(&scheme_group);
-
-    let glass = adw::PreferencesGroup::builder().title("Glass").build();
-    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.5, 1.0, 0.01);
-    scale.set_value(s.opacity);
-    scale.set_hexpand(true);
-    scale.set_width_request(220);
-    scale.set_valign(gtk::Align::Center);
-    scale.set_draw_value(false);
-    scale.add_mark(0.86, gtk::PositionType::Bottom, None);
-    scale.connect_value_changed(|sc| {
-        let v = (sc.value() * 100.0).round() / 100.0;
-        settings::update(|s| s.opacity = v);
-    });
-    let opacity_row = adw::ActionRow::builder()
-        .title("Opacity")
-        .subtitle("Lower lets more of the desktop through")
-        .build();
-    opacity_row.add_suffix(&scale);
-    glass.add(&opacity_row);
-    glass.add(&switch_row(
-        "Tint with the color scheme",
-        Some("Off uses the plain Adwaita surface"),
+    let tint = switch_row(
+        "Color the window too",
+        Some("Off keeps GNOME's plain background"),
         s.tint,
         |s, v| s.tint = v,
-    ));
-    page.add(&glass);
+    );
+    let tint_list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_top(12).build();
+    tint_list.append(&tint);
+    scheme_group.add(&tint_list);
+    page.add(&scheme_group);
 
     let type_group = adw::PreferencesGroup::builder().title("Type").build();
     let font_row = |title: &str, subtitle: &str, value: &str, mono: bool, set: fn(&mut settings::Settings, String)| {

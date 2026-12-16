@@ -9,7 +9,7 @@
     <name>Sergio Gimenez</name>
   </developer>
   <description>
-    <p>An extremely simple, fast, lightweight and beautiful Markdown editor. The Markdown marks step aside while you write, and your desktop shows through the window.</p>
+    <p>An extremely simple, fast, lightweight and beautiful Markdown editor. The Markdown marks step aside while you write.</p>
     <ul>
       <li>Four views: Write, Source, Split and Preview</li>
       <li>LaTeX math and Mermaid diagrams, drawn in place</li>
@@ -24,7 +24,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>Math, a callout and a diagram in Write mode</caption>
-      <image>https://raw.githubusercontent.com/sergio-gimenez/lucent/main/docs/assets/readme-dark.webp</image>
+      <image>https://raw.githubusercontent.com/sergio-gimenez/lucent/main/docs/assets/hero-dark.webp</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>

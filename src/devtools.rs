@@ -1,5 +1,5 @@
 //! Debug builds only: `LUCENT_SCRIPT="sleep 1200; shot /tmp/a.png; action win.mode-3; ..."`
-//! drives the first window and saves screenshots (with transparency), for
+//! drives the first window and saves screenshots, for
 //! checking the look without a human at the keyboard.
 
 use std::time::Duration;
@@ -133,7 +133,6 @@ fn run(steps: Vec<String>, app: adw::Application) {
         }
         "palette" => settings::update(|s| s.palette = arg.to_string()),
         "style" => settings::update(|s| s.style = arg.to_string()),
-        "opacity" => settings::update(|s| s.opacity = arg.parse().unwrap_or(0.86)),
         "vim" => settings::update(|s| s.vim = arg == "on"),
         "size" => {
             if let (Some(w), Some((a, b))) = (&w, arg.split_once('x')) {

@@ -62,7 +62,7 @@ Priority: optional
 Homepage: https://lucent.sergiogimenez.com
 Description: simple, fast and beautiful Markdown editor for GNOME
  Lucent hides the Markdown marks while you write and draws math and
- diagrams in place, in a translucent window. It has four views (Write,
+ diagrams in place. It has four views (Write,
  Source, Split and Preview), LaTeX, Mermaid, six color schemes and
  optional vim motions.
 CONTROL

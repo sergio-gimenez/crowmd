@@ -24,7 +24,7 @@ make deb                 # Debian package, in target/deb
 | `src/vector.rs` | Turns MathJax's SVG into GTK paths |
 | `src/preview.rs` | The preview, with its page in `assets/web` |
 | `src/palette.rs` | The six color schemes |
-| `src/theme.rs` | The glass, and the styles made from a scheme |
+| `src/theme.rs` | The styles made from a scheme |
 
 When you type, the editor parses the whole document, which is quick, and compares the result with the last one. Only the lines that changed get new styling, which is the slow part.
 
@@ -46,9 +46,9 @@ LUCENT_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
 | `goto LINE`, `scroll LINE` | Move the cursor or the view; lines count from 0 |
 | `action NAME` | Run an action, such as `win.bold` or `app.preferences` |
 | `key KEYS` | Press real keys, with `xdotool` |
-| `palette ID`, `style NAME`, `opacity N`, `vim on` | Change a setting |
+| `palette ID`, `style NAME`, `vim on` | Change a setting |
 | `size WxH` | Resize the window |
-| `shot PATH` | Save a PNG of the window, with its transparency |
+| `shot PATH` | Save a PNG of the window |
 | `verify` | Check the styling against a full restyle |
 | `js CODE` | Run JavaScript in the preview |
 | `quit` | Close without saving |

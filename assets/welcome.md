@@ -1,8 +1,7 @@
 # Welcome to Lucent
 
-Lucent is a Markdown editor made of glass. You write on the left, the page
-renders on the right, and the desktop shows through both. This guide is a
-normal document: edit it, break it, then close it without saving.
+An extremely simple, fast, lightweight and beautiful Markdown editor. This
+guide is a normal document: edit it, break it, then close it without saving.
 
 ## Four ways to look at a page
 
@@ -48,7 +47,7 @@ Code blocks are highlighted in both panes. Pick the colors in
 
 ```rust
 fn main() {
-    let words = ["glass", "ink", "light"];
+    let words = ["feather", "ink", "paper"];
     for (i, w) in words.iter().enumerate() {
         println!("{i}: {w}");
     }
