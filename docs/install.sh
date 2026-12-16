@@ -1,17 +1,17 @@
 #!/bin/sh
-# Installs Lucent, a Markdown editor for GNOME, on Debian 13 or newer:
+# Installs CrowMD, a Markdown editor for GNOME, on Debian 13 or newer:
 #
-#   curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+#   curl -fsSL https://crowmd.sergiogimenez.com/install.sh | sh
 #
 # It downloads the latest .deb from GitHub, checks its SHA-256 and installs it
-# with apt. Run it again to update. To remove Lucent: sudo apt remove lucent
+# with apt. Run it again to update. To remove CrowMD: sudo apt remove crowmd
 set -eu
 
-base=${LUCENT_BASE_URL:-https://github.com/sergio-gimenez/lucent/releases/latest/download}
-guide=https://lucent.sergiogimenez.com/start/
+base=${CROWMD_BASE_URL:-https://github.com/sergio-gimenez/crowmd/releases/latest/download}
+guide=https://crowmd.sergiogimenez.com/start/
 
 fail() {
-    echo "lucent: $1" >&2
+    echo "crowmd: $1" >&2
     echo "Other ways to install it: $guide" >&2
     exit 1
 }
@@ -35,22 +35,22 @@ main() {
     trap 'exit 1' INT TERM
     chmod 755 "$dir" # apt reads the package as its own user
 
-    deb=lucent_amd64.deb
-    echo "Downloading Lucent..."
+    deb=crowmd_amd64.deb
+    echo "Downloading CrowMD..."
     curl -fsSL -o "$dir/$deb" "$base/$deb" || fail "couldn't download $base/$deb"
     curl -fsSL -o "$dir/$deb.sha256" "$base/$deb.sha256" || fail "couldn't download the checksum."
     (cd "$dir" && sha256sum --check --status "$deb.sha256") ||
         fail "the download doesn't match its checksum, so nothing was installed."
 
     echo "Installing $(dpkg-deb -f "$dir/$deb" Package Version | tr '\n' ' ')..."
-    # One broken repository makes this fail, often one Lucent doesn't need.
+    # One broken repository makes this fail, often one CrowMD doesn't need.
     $sudo apt-get update -qq ||
-        echo "lucent: apt couldn't refresh every repository (see above). Going on." >&2
+        echo "crowmd: apt couldn't refresh every repository (see above). Going on." >&2
     # This script is standard input; keep apt away from it.
     $sudo apt-get install -y "$dir/$deb" </dev/null ||
-        fail "apt couldn't install it (see above). Lucent needs Debian 13 or newer."
+        fail "apt couldn't install it (see above). CrowMD needs Debian 13 or newer."
 
-    echo "Done. Open Lucent from your applications, or run: lucent notes.md"
+    echo "Done. Open CrowMD from your applications, or run: crowmd notes.md"
 }
 
 main "$@"

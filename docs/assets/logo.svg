@@ -1,26 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4a6fa8"/>
-      <stop offset="1" stop-color="#1e2b47"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef2fb"/>
+      <stop offset="1" stop-color="#a9bdf0"/>
     </linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".78"/>
-      <stop offset="1" stop-color="#e8f0ff" stop-opacity=".42"/>
+    <linearGradient id="crow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a3a5f"/>
+      <stop offset="1" stop-color="#0c1322"/>
     </linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#ffffff" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
+    <clipPath id="tile"><rect x="10" y="8" width="108" height="106" rx="24"/></clipPath>
   </defs>
   <rect x="10" y="12" width="108" height="106" rx="24" fill="#000" fill-opacity=".18"/>
-  <rect x="10" y="8" width="108" height="106" rx="24" fill="url(#base)"/>
-  <rect x="24" y="22" width="58" height="76" rx="11" fill="#ffffff" fill-opacity=".13" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.5"/>
-  <rect x="44" y="32" width="60" height="76" rx="11" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.5"/>
-  <rect x="52" y="32.75" width="44" height="1.5" fill="url(#edge)"/>
-  <path d="M61.5 45 60.7 50H57v3h3.2l-.6 4H56v3h3.1l-.8 5h3l.8-5h3.8l-.8 5h3l.8-5H73v-3h-3.6l.6-4H74v-3h-3.5l.8-5h-3l-.8 5h-3.8l.8-5zm1.7 8H67l-.6 4h-3.8z" fill="#1e2b47" fill-opacity=".85"/>
-  <rect x="55" y="74" width="38" height="5" rx="2.5" fill="#1e2b47" fill-opacity=".5"/>
-  <rect x="55" y="85" width="27" height="5" rx="2.5" fill="#1e2b47" fill-opacity=".36"/>
-  <rect x="55" y="96" width="33" height="5" rx="2.5" fill="#1e2b47" fill-opacity=".24"/>
+  <rect x="10" y="8" width="108" height="106" rx="24" fill="url(#sky)"/>
+  <g clip-path="url(#tile)">
+    <path d="M8 118C9 94 17 81 21 65 25 42 38 28.5 56 27.5 66.5 27 74.5 30.5 79.5 37 91 37.5 102 44 108.5 55.5 98.5 55 90 57 80.5 60.5 79.5 71 77 78.5 76 87 75 97 76 108 77 118Z" fill="url(#crow)"/>
+    <path d="M79.5 37C91 37.5 102 44 108.5 55.5 98.5 52 88 50.8 76 50.5 76 45 77 40.5 79.5 37Z" fill="#4a6fa8"/>
+    <circle cx="63.5" cy="44" r="5" fill="#8aa8ff"/>
+    <circle cx="65" cy="42.5" r="1.6" fill="#fff"/>
+    <path d="M41.5 72 36.5 104M60 72 55 104M28.5 82H66M26 94.5H63.5" fill="none" stroke="#8aa8ff" stroke-width="6" stroke-linecap="round"/>
+  </g>
 </svg>

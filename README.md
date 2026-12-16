@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="Lucent logo" width="112" height="112">
+<img src="docs/assets/logo.svg" alt="CrowMD logo" width="112" height="112">
 
-# Lucent
+# CrowMD
 
 **An extremely simple, fast, lightweight and beautiful Markdown editor.**
 
 <p>
-<a href="https://lucent.sergiogimenez.com"><img alt="Docs" src="https://img.shields.io/badge/docs-lucent.sergiogimenez.com-3a5bd0?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
+<a href="https://crowmd.sergiogimenez.com"><img alt="Docs" src="https://img.shields.io/badge/docs-crowmd.sergiogimenez.com-3a5bd0?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-1e2b47?style=for-the-badge"></a>
 <br>
 <img alt="GNOME, libadwaita" src="https://img.shields.io/badge/GNOME-libadwaita-4a6fa8?style=for-the-badge&logo=gnome&logoColor=white">
@@ -19,15 +19,15 @@
 For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside<br>
 while you write, and math and diagrams are drawn in place.
 
-[**Documentation**](https://lucent.sergiogimenez.com) ·
-[Get started](https://lucent.sergiogimenez.com/start/) ·
+[**Documentation**](https://crowmd.sergiogimenez.com) ·
+[Get started](https://crowmd.sergiogimenez.com/start/) ·
 [Brand guidelines](docs/brand.md)
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
-  <img src="docs/assets/hero-light.webp" alt="Lucent in Write mode: a note with inline and display math, a callout and a flowchart">
+  <img src="docs/assets/hero-light.webp" alt="CrowMD in Write mode: a note with inline and display math, a callout and a flowchart">
 </picture>
 
 </div>
@@ -45,13 +45,13 @@ while you write, and math and diagrams are drawn in place.
 
 ## Install
 
-On Debian 13 or newer (amd64), this downloads the latest [package](https://github.com/sergio-gimenez/lucent/releases/latest), checks it and installs it with `apt`. Run it again to update.
+On Debian 13 or newer (amd64), this downloads the latest [package](https://github.com/sergio-gimenez/crowmd/releases/latest), checks it and installs it with `apt`. Run it again to update.
 
 ```sh
-curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+curl -fsSL https://crowmd.sergiogimenez.com/install.sh | sh
 ```
 
-`sudo apt remove lucent` removes it.
+`sudo apt remove crowmd` removes it.
 
 ### From source
 
@@ -67,21 +67,21 @@ sudo pacman -S rust gtk4 libadwaita gtksourceview5 webkitgtk-6.0
 ```
 
 ```sh
-git clone https://github.com/sergio-gimenez/lucent.git
-cd lucent
+git clone https://github.com/sergio-gimenez/crowmd.git
+cd crowmd
 make install        # the program, its icon and desktop file, under ~/.local
-lucent notes.md
+crowmd notes.md
 ```
 
 `make uninstall` removes them again, and `make deb` builds the Debian package. For a smaller build without Mermaid, run `cargo build --release --no-default-features`.
 
 ## Develop
 
-`cargo test` runs the unit tests. Debug builds read a `LUCENT_SCRIPT` of steps (open, type, shot, verify…) that drives the app headless, and `tools/shots/shots.sh` uses it to take every screenshot in [docs/assets](docs/assets) under Xvfb. See [Develop](https://lucent.sergiogimenez.com/develop/).
+`cargo test` runs the unit tests. Debug builds read a `CROWMD_SCRIPT` of steps (open, type, shot, verify…) that drives the app headless, and `tools/shots/shots.sh` uses it to take every screenshot in [docs/assets](docs/assets) under Xvfb. See [Develop](https://crowmd.sergiogimenez.com/develop/).
 
 ## Credits
 
-Lucent stands on [GTK](https://gtk.org), [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/), [GtkSourceView](https://wiki.gnome.org/Projects/GtkSourceView) and [WebKitGTK](https://webkitgtk.org). It bundles [MathJax](https://www.mathjax.org) (Apache 2.0) and [Mermaid](https://mermaid.js.org) (MIT), and parses Markdown with [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark) and [comrak](https://github.com/kivikakk/comrak).
+CrowMD stands on [GTK](https://gtk.org), [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/), [GtkSourceView](https://wiki.gnome.org/Projects/GtkSourceView) and [WebKitGTK](https://webkitgtk.org). It bundles [MathJax](https://www.mathjax.org) (Apache 2.0) and [Mermaid](https://mermaid.js.org) (MIT), and parses Markdown with [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark) and [comrak](https://github.com/kivikakk/comrak).
 
 ## License
 

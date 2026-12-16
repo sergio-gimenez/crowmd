@@ -1,4 +1,4 @@
-// Lucent's off-screen renderer for Write mode.
+// CrowMD's off-screen renderer for Write mode.
 //
 // Math: MathJax lays formulas out as SVG whose glyphs are plain paths; the
 // editor reads that SVG and draws it as vector shapes. Diagrams: Mermaid
@@ -14,7 +14,7 @@
 
   // Converts formulas in one round trip. Each item is [tex, display];
   // each answer is {svg} or {error}.
-  window.lucentMath = async (items) => {
+  window.crowmdMath = async (items) => {
     await MathJax.startup.promise;
     return JSON.stringify(
       items.map(([tex, display]) => {
@@ -46,7 +46,7 @@
     return mermaidReady;
   }
 
-  window.lucentDiagram = async (src, themeJson, maxWidth) => {
+  window.crowmdDiagram = async (src, themeJson, maxWidth) => {
     const theme = JSON.parse(themeJson || "{}");
     const rs = document.documentElement.style;
     for (const [k, v] of Object.entries(theme.vars || {})) rs.setProperty(k, v);

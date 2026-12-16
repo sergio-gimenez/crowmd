@@ -4,7 +4,7 @@
 
 A scheme colors the code, the Markdown marks, the diagrams and the window. Pick one in **Preferences → Appearance**. To keep GNOME's plain background, turn off *Color the window too*.
 
-<div class="lc-schemes" markdown>
+<div class="cm-schemes" markdown>
 
 <figure markdown>![Adwaita](assets/schemes/adwaita.webp)<figcaption>Adwaita</figcaption></figure>
 <figure markdown>![Catppuccin](assets/schemes/catppuccin.webp)<figcaption>Catppuccin</figcaption></figure>
@@ -15,7 +15,7 @@ A scheme colors the code, the Markdown marks, the diagrams and the window. Pick 
 
 </div>
 
-Each scheme has a light and a dark version. Lucent follows your GNOME style, or stays light or dark if you choose so under *Style*.
+Each scheme has a light and a dark version. CrowMD follows your GNOME style, or stays light or dark if you choose so under *Style*.
 
 ## Type
 

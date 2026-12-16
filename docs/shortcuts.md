@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-++ctrl+question++ shows most of these in Lucent.
+++ctrl+question++ shows most of these in CrowMD.
 
 ## Files
 

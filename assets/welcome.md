@@ -1,4 +1,4 @@
-# Welcome to Lucent
+# Welcome to CrowMD
 
 An extremely simple, fast, lightweight and beautiful Markdown editor. This
 guide is a normal document: edit it, break it, then close it without saving.

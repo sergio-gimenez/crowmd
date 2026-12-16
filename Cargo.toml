@@ -1,14 +1,14 @@
 [package]
-name = "lucent"
-version = "0.1.1"
+name = "crowmd"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 resolver = "3"
 description = "An extremely simple, fast, lightweight and beautiful Markdown editor"
 license = "MIT"
 authors = ["Sergio Gimenez"]
-homepage = "https://lucent.sergiogimenez.com"
-repository = "https://github.com/sergio-gimenez/lucent"
+homepage = "https://crowmd.sergiogimenez.com"
+repository = "https://github.com/sergio-gimenez/crowmd"
 
 [features]
 default = ["mermaid"]

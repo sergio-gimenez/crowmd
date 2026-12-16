@@ -138,9 +138,9 @@ impl Window {
         let preview = Preview::new();
 
         // ── editor stage with the floating status chip ──
-        editor.scroller.add_css_class("lucent-editor-scroller");
+        editor.scroller.add_css_class("crowmd-editor-scroller");
         let stage = gtk::Overlay::new();
-        stage.add_css_class("lucent-stage");
+        stage.add_css_class("crowmd-stage");
         stage.set_child(Some(&editor.scroller));
         let chip = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         chip.add_css_class("status-chip");
@@ -170,7 +170,7 @@ impl Window {
         editor.set_renderer(renderer.clone());
 
         let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
-        paned.add_css_class("lucent-paned");
+        paned.add_css_class("crowmd-paned");
         paned.set_start_child(Some(&stage));
         paned.set_end_child(Some(&preview.frame));
         paned.set_shrink_start_child(false);
@@ -253,7 +253,7 @@ impl Window {
         s3.append(Some("Preferences"), Some("app.preferences"));
         s3.append(Some("Keyboard Shortcuts"), Some("app.shortcuts"));
         s3.append(Some("Welcome Guide"), Some("app.welcome"));
-        s3.append(Some("About Lucent"), Some("app.about"));
+        s3.append(Some("About CrowMD"), Some("app.about"));
         menu.append_section(None, &s3);
         let menu_btn = gtk::MenuButton::new();
         menu_btn.set_icon_name("open-menu-symbolic");
@@ -265,10 +265,10 @@ impl Window {
         let modes = adw::ToggleGroup::new();
         modes.add_css_class("mode-switch");
         for (name, icon, tip) in [
-            ("write", "lucent-write-symbolic", "Write (Ctrl+1)"),
-            ("source", "lucent-source-symbolic", "Source (Ctrl+2)"),
-            ("split", "lucent-split-symbolic", "Split (Ctrl+3)"),
-            ("preview", "lucent-preview-symbolic", "Preview (Ctrl+4)"),
+            ("write", "crowmd-write-symbolic", "Write (Ctrl+1)"),
+            ("source", "crowmd-source-symbolic", "Source (Ctrl+2)"),
+            ("split", "crowmd-split-symbolic", "Split (Ctrl+3)"),
+            ("preview", "crowmd-preview-symbolic", "Preview (Ctrl+4)"),
         ] {
             let t = adw::Toggle::builder().name(name).icon_name(icon).tooltip(tip).build();
             modes.add(t);
@@ -324,7 +324,7 @@ impl Window {
         side_header.set_title_widget(Some(&switcher));
         side_header.set_show_end_title_buttons(false);
         let side = adw::ToolbarView::new();
-        side.add_css_class("lucent-sidebar");
+        side.add_css_class("crowmd-sidebar");
         side.add_top_bar(&side_header);
         side.set_content(Some(&side_stack));
 
@@ -345,9 +345,9 @@ impl Window {
             .default_height(s.height.max(360))
             .maximized(s.maximized)
             .content(&toasts)
-            .title("Lucent")
+            .title("CrowMD")
             .build();
-        win.add_css_class("lucent");
+        win.add_css_class("crowmd");
 
         let bp = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
             adw::BreakpointConditionLengthType::MaxWidth,
@@ -1074,7 +1074,7 @@ impl Window {
         };
         self.title.set_title(&if modified { format!("• {name}") } else { name.clone() });
         self.title.set_subtitle(&sub);
-        self.win.set_title(Some(&format!("{name} — Lucent")));
+        self.win.set_title(Some(&format!("{name} — CrowMD")));
     }
 
     pub fn show_welcome(&self) {
@@ -1456,7 +1456,7 @@ impl Window {
     async fn save_for_images(self: &Rc<Self>) -> bool {
         let dialog = adw::AlertDialog::new(
             Some("Save the note first?"),
-            Some("Lucent keeps images in an “assets” folder next to the note, so the note needs a place."),
+            Some("CrowMD keeps images in an “assets” folder next to the note, so the note needs a place."),
         );
         dialog.add_responses(&[("cancel", "Cancel"), ("save", "Save…")]);
         dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);

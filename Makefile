@@ -11,7 +11,7 @@ run:
 test:
 	cargo test
 
-# A Debian package, in target/deb. Install it with: sudo apt install ./target/deb/lucent_amd64.deb
+# A Debian package, in target/deb. Install it with: sudo apt install ./target/deb/crowmd_amd64.deb
 deb:
 	tools/deb.sh
 
@@ -32,15 +32,15 @@ shots:
 	tools/shots/shots.sh
 
 install: build
-	install -Dm755 target/release/lucent $(PREFIX)/bin/lucent
-	install -Dm644 data/com.sergiogimenez.Lucent.desktop $(PREFIX)/share/applications/com.sergiogimenez.Lucent.desktop
-	install -Dm644 data/com.sergiogimenez.Lucent.svg $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.Lucent.svg
-	install -Dm644 data/com.sergiogimenez.Lucent.metainfo.xml $(PREFIX)/share/metainfo/com.sergiogimenez.Lucent.metainfo.xml
+	install -Dm755 target/release/crowmd $(PREFIX)/bin/crowmd
+	install -Dm644 data/com.sergiogimenez.CrowMD.desktop $(PREFIX)/share/applications/com.sergiogimenez.CrowMD.desktop
+	install -Dm644 data/com.sergiogimenez.CrowMD.svg $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.CrowMD.svg
+	install -Dm644 data/com.sergiogimenez.CrowMD.metainfo.xml $(PREFIX)/share/metainfo/com.sergiogimenez.CrowMD.metainfo.xml
 	-update-desktop-database $(PREFIX)/share/applications
 	-gtk-update-icon-cache -f -t $(PREFIX)/share/icons/hicolor
 
 uninstall:
-	rm -f $(PREFIX)/bin/lucent \
-	      $(PREFIX)/share/applications/com.sergiogimenez.Lucent.desktop \
-	      $(PREFIX)/share/metainfo/com.sergiogimenez.Lucent.metainfo.xml \
-	      $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.Lucent.svg
+	rm -f $(PREFIX)/bin/crowmd \
+	      $(PREFIX)/share/applications/com.sergiogimenez.CrowMD.desktop \
+	      $(PREFIX)/share/metainfo/com.sergiogimenez.CrowMD.metainfo.xml \
+	      $(PREFIX)/share/icons/hicolor/scalable/apps/com.sergiogimenez.CrowMD.svg

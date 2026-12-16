@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.sergiogimenez.Lucent</id>
-  <name>Lucent</name>
+  <id>com.sergiogimenez.CrowMD</id>
+  <name>CrowMD</name>
   <summary>Simple, fast and beautiful Markdown editor</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
@@ -17,22 +17,34 @@
       <li>Optional vim motions</li>
     </ul>
   </description>
-  <launchable type="desktop-id">com.sergiogimenez.Lucent.desktop</launchable>
-  <url type="homepage">https://lucent.sergiogimenez.com</url>
-  <url type="bugtracker">https://github.com/sergio-gimenez/lucent/issues</url>
-  <url type="vcs-browser">https://github.com/sergio-gimenez/lucent</url>
+  <launchable type="desktop-id">com.sergiogimenez.CrowMD.desktop</launchable>
+  <url type="homepage">https://crowmd.sergiogimenez.com</url>
+  <url type="bugtracker">https://github.com/sergio-gimenez/crowmd/issues</url>
+  <url type="vcs-browser">https://github.com/sergio-gimenez/crowmd</url>
   <screenshots>
     <screenshot type="default">
       <caption>Math, a callout and a diagram in Write mode</caption>
-      <image>https://raw.githubusercontent.com/sergio-gimenez/lucent/main/docs/assets/hero-dark.webp</image>
+      <image>https://raw.githubusercontent.com/sergio-gimenez/crowmd/main/docs/assets/hero-dark.webp</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
+  <replaces>
+    <id>com.sergiogimenez.Lucent</id>
+  </replaces>
   <provides>
-    <binary>lucent</binary>
+    <binary>crowmd</binary>
     <mediatype>text/markdown</mediatype>
   </provides>
   <releases>
+    <release version="0.2.0" date="2026-12-16">
+      <description>
+        <p>Lucent is now CrowMD, with a new logo. It keeps your settings.</p>
+        <ul>
+          <li>Paste a screenshot or drop an image, and it is stored next to the note and linked</li>
+          <li>The window is solid, and its opacity setting is gone</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-15">
       <description>
         <p>Fixes a crash in Write mode when clicking in the space below a line with hidden markup, such as a link or bold text.</p>

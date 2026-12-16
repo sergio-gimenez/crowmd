@@ -1,6 +1,6 @@
 # Write, split and preview
 
-A document has four views. Switch with the buttons in the header bar or the keyboard. Lucent opens in the one you used last, or in Write if that was Preview.
+A document has four views. Switch with the buttons in the header bar or the keyboard. CrowMD opens in the one you used last, or in Write if that was Preview.
 
 | View | Keys | What you see |
 | --- | --- | --- |
@@ -11,15 +11,15 @@ A document has four views. Switch with the buttons in the header bar or the keyb
 
 ## Write
 
-![Lucent in Write mode: a note with math, a callout and a flowchart](assets/hero-dark.webp#only-dark)
-![Lucent in Write mode: a note with math, a callout and a flowchart](assets/hero-light.webp#only-light)
+![CrowMD in Write mode: a note with math, a callout and a flowchart](assets/hero-dark.webp#only-dark)
+![CrowMD in Write mode: a note with math, a callout and a flowchart](assets/hero-light.webp#only-light)
 
 `**bold**` reads as **bold** and `# Title` as a title. Put the cursor on a line and its marks come back, so you always edit the real Markdown.
 
 - **Math and diagrams** are drawn in place. [More about them](math.md).
 - **Images** on your disk show in place. Web images show in Split and Preview. [Adding images](#images).
 - **Checkboxes** tick with a click.
-- **Links** open with ++ctrl++ and a click: web links in your browser, links to other Markdown files in Lucent.
+- **Links** open with ++ctrl++ and a click: web links in your browser, links to other Markdown files in CrowMD.
 
 Tables keep their source form in Write mode. Split and Preview show them laid out.
 
@@ -38,7 +38,7 @@ The page is set in a serif for reading; Preferences has a sans too. Checkboxes w
 
 ## Images
 
-Paste a screenshot with ++ctrl+v++, or drop an image file where you want it. Lucent puts it in an `assets` folder next to the note and links it:
+Paste a screenshot with ++ctrl+v++, or drop an image file where you want it. CrowMD puts it in an `assets` folder next to the note and links it:
 
 ```markdown
 ![shot](assets/shot.png)
@@ -49,7 +49,7 @@ Paste a screenshot with ++ctrl+v++, or drop an image file where you want it. Luc
 - Nothing is overwritten: a second `shot.png` becomes `shot-2.png`.
 - Removing the link leaves the file, since another note may use it.
 
-A new note has no folder yet, so Lucent asks you to save it first.
+A new note has no folder yet, so CrowMD asks you to save it first.
 
 ## Find your way
 
@@ -61,9 +61,9 @@ A new note has no folder yet, so Lucent asks you to save it first.
 
 ## Saving
 
-++ctrl+s++ saves. Turn on *Save automatically* in Preferences and Lucent saves a moment after you stop typing, once the file has a name.
+++ctrl+s++ saves. Turn on *Save automatically* in Preferences and CrowMD saves a moment after you stop typing, once the file has a name.
 
-When another program changes the open file, Lucent reloads it. If you have unsaved changes, it asks first.
+When another program changes the open file, CrowMD reloads it. If you have unsaved changes, it asks first.
 
 ## What Markdown it reads
 

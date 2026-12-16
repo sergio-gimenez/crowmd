@@ -22,7 +22,7 @@ The keys come from GtkSourceView's vim emulation, the one GNOME Text Editor uses
 | `:%s/old/new/g` | Replace everywhere |
 | `:12` | Go to line 12 |
 
-And these are Lucent's:
+And these are CrowMD's:
 
 | Command | Action |
 | --- | --- |
@@ -34,7 +34,7 @@ And these are Lucent's:
 
 ## The clipboard
 
-As in vim, `y` and `p` stay inside Lucent. For the system clipboard, put `"+` first: `"+y` copies and `"+p` pastes text. ++ctrl+shift+v++ pastes text and [images](write.md#images), in normal and insert mode.
+As in vim, `y` and `p` stay inside CrowMD. For the system clipboard, put `"+` first: `"+y` copies and `"+p` pastes text. ++ctrl+shift+v++ pastes text and [images](write.md#images), in normal and insert mode.
 
 ## Wrapped lines
 

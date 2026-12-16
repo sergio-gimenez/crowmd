@@ -1,4 +1,4 @@
-"""Frame raw Lucent window shots for the README and the website.
+"""Frame raw CrowMD window shots for the README and the website.
 
     python3 frame.py RAW_DIR OUT_DIR
 
@@ -27,11 +27,12 @@ def window(path):
     return s, mask
 
 
-def frame(path):
+def frame(path, shadow=1.0):
     s, mask = window(path)
     W, H = s.width + 2 * PAD, s.height + 2 * PAD
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     for blur, dy, alpha in ((56, 36, 120), (10, 4, 70)):
+        alpha = round(alpha * shadow)
         sh = Image.new("L", (W, H), 0)
         sh.paste(mask.point(lambda v: v * alpha // 255), (PAD, PAD + dy))
         layer = Image.new("RGBA", (W, H), (0, 0, 10, 0))
@@ -55,9 +56,10 @@ def main(raw, out):
         im.save(out / name, quality=quality, method=6)
         print(name, im.size)
 
-    for style in ("dark", "light"):
-        save(frame(raw / f"hero-{style}.png"), f"hero-{style}.webp", 90)
-        save(fit(frame(raw / f"split-{style}.png"), 2000), f"split-{style}.webp")
+    # A light window sits on a light page, where a full shadow looks like soot.
+    for style, shadow in (("dark", 1.0), ("light", 0.45)):
+        save(frame(raw / f"hero-{style}.png", shadow), f"hero-{style}.webp", 90)
+        save(fit(frame(raw / f"split-{style}.png", shadow), 2000), f"split-{style}.webp")
     for name in ("sidebar", "preview", "vim"):
         save(fit(frame(raw / f"{name}-dark.png"), 2000), f"{name}.webp")
     for scheme in ("adwaita", "catppuccin", "rose-pine", "tokyo-night", "gruvbox", "solarized"):

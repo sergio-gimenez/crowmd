@@ -84,7 +84,7 @@ impl Tags {
     fn new(buffer: &sourceview::Buffer) -> Tags {
         let table = buffer.tag_table();
         let mk = |name: &str| {
-            let t = gtk::TextTag::new(Some(&format!("lucent-{name}")));
+            let t = gtk::TextTag::new(Some(&format!("crowmd-{name}")));
             table.add(&t);
             t
         };
@@ -334,7 +334,7 @@ impl Editor {
         }
         let view = MdView::new();
         view.set_buffer(Some(&buffer));
-        view.add_css_class("lucent-editor");
+        view.add_css_class("crowmd-editor");
         view.set_wrap_mode(gtk::WrapMode::WordChar);
         view.set_top_margin(TOP_MARGIN);
         view.set_bottom_margin(240);
@@ -580,7 +580,7 @@ impl Editor {
                 0..text.len()
             }
         };
-        if cfg!(debug_assertions) && std::env::var_os("LUCENT_TIMING").is_some() {
+        if cfg!(debug_assertions) && std::env::var_os("CROWMD_TIMING").is_some() {
             eprintln!("refresh: {:?} (retagged {} of {} bytes)", t0.elapsed(), region.len(), text.len());
         }
 

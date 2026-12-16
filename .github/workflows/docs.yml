@@ -1,7 +1,7 @@
 name: Docs
 
 # Builds the Zensical site in docs/ and publishes it to GitHub Pages at
-# lucent.sergiogimenez.com whenever the docs change on main.
+# crowmd.sergiogimenez.com whenever the docs change on main.
 on:
   push:
     branches: [main]

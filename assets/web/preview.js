@@ -1,4 +1,4 @@
-// Lucent preview runtime. Rust pushes rendered HTML with lucent.update();
+// CrowMD preview runtime. Rust pushes rendered HTML with crowmd.update();
 // this file patches only the blocks that changed, renders math and diagrams,
 // and keeps scrolling in step with the editor.
 (() => {
@@ -11,8 +11,8 @@
 
   const post = (msg) => {
     try {
-      window.webkit.messageHandlers.lucent.postMessage(JSON.stringify(msg));
-    } catch (_) { /* not running inside Lucent */ }
+      window.webkit.messageHandlers.crowmd.postMessage(JSON.stringify(msg));
+    } catch (_) { /* not running inside CrowMD */ }
   };
 
   let theme = { dark: true, serif: true, vars: {}, mermaid: {} };
@@ -373,7 +373,7 @@
     if (line > 0) post({ t: "jump", line });
   });
 
-  window.lucent = {
+  window.crowmd = {
     update,
     setTheme,
     scrollToLine,

@@ -1,64 +1,64 @@
-/* Lucent's brand on Zensical: see docs/brand.md. Navy and frost, and
+/* CrowMD's brand on Zensical: see docs/brand.md. Navy and frost, and
    one accent. */
 
 :root {
-  --lc-night: #0c1322;
-  --lc-ink: #1e2b47;
-  --lc-slate: #4a6fa8;
-  --lc-frost: #eef2fb;
-  --lc-lumen: #8aa8ff;
-  --lc-deep: #3a5bd0;
-  --lc-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --lc-radius: 12px;
+  --cm-night: #0c1322;
+  --cm-ink: #1e2b47;
+  --cm-slate: #4a6fa8;
+  --cm-frost: #eef2fb;
+  --cm-sheen: #8aa8ff;
+  --cm-deep: #3a5bd0;
+  --cm-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --cm-radius: 12px;
 }
 
 [data-md-color-scheme="default"] {
-  --md-primary-fg-color: var(--lc-deep);
-  --md-primary-fg-color--light: var(--lc-slate);
-  --md-primary-fg-color--dark: var(--lc-ink);
-  --md-accent-fg-color: var(--lc-deep);
-  --md-typeset-a-color: var(--lc-deep);
+  --md-primary-fg-color: var(--cm-deep);
+  --md-primary-fg-color--light: var(--cm-slate);
+  --md-primary-fg-color--dark: var(--cm-ink);
+  --md-accent-fg-color: var(--cm-deep);
+  --md-typeset-a-color: var(--cm-deep);
   --md-default-bg-color: #f8faff;
   --md-default-fg-color: rgba(30, 43, 71, 0.95);
   --md-default-fg-color--light: rgba(30, 43, 71, 0.74);
   --md-default-fg-color--lightest: rgba(30, 43, 71, 0.12);
-  --md-typeset-color: var(--lc-ink);
-  --md-code-bg-color: var(--lc-frost);
+  --md-typeset-color: var(--cm-ink);
+  --md-code-bg-color: var(--cm-frost);
 
-  --lc-heading: var(--lc-ink);
-  --lc-action-fg: #ffffff;
-  --lc-action-hover: #2f4cb4;
-  --lc-edge: rgba(30, 43, 71, 0.22);
+  --cm-heading: var(--cm-ink);
+  --cm-action-fg: #ffffff;
+  --cm-action-hover: #2f4cb4;
+  --cm-edge: rgba(30, 43, 71, 0.22);
 }
 
 [data-md-color-scheme="slate"] {
   --md-hue: 221;
-  --md-primary-fg-color: var(--lc-lumen);
+  --md-primary-fg-color: var(--cm-sheen);
   --md-primary-fg-color--light: #b7c8ff;
-  --md-primary-fg-color--dark: var(--lc-slate);
+  --md-primary-fg-color--dark: var(--cm-slate);
   --md-accent-fg-color: #b7c8ff;
-  --md-typeset-a-color: var(--lc-lumen);
-  --md-default-bg-color: var(--lc-night);
+  --md-typeset-a-color: var(--cm-sheen);
+  --md-default-bg-color: var(--cm-night);
   --md-default-fg-color: rgba(230, 235, 246, 0.95);
   --md-default-fg-color--light: rgba(205, 215, 236, 0.82);
   --md-default-fg-color--lightest: rgba(255, 255, 255, 0.13);
   --md-typeset-color: #dde4f3;
   --md-code-bg-color: #162035;
 
-  --lc-heading: #ffffff;
-  --lc-action-fg: var(--lc-night);
-  --lc-action-hover: #a9c0ff;
-  --lc-edge: rgba(255, 255, 255, 0.35);
+  --cm-heading: #ffffff;
+  --cm-action-fg: var(--cm-night);
+  --cm-action-hover: #a9c0ff;
+  --cm-edge: rgba(255, 255, 255, 0.35);
 }
 
-/* Headings in the serif, as in Lucent's own preview. */
+/* Headings in the serif, as in CrowMD's own preview. */
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3 {
-  font-family: var(--lc-serif);
+  font-family: var(--cm-serif);
   font-weight: 500;
   letter-spacing: -0.012em;
-  color: var(--lc-heading);
+  color: var(--cm-heading);
 }
 
 .md-typeset h1 {
@@ -81,34 +81,34 @@
 .md-typeset p > img,
 .md-typeset figure img,
 .md-typeset .tabbed-block img {
-  border-radius: var(--lc-radius);
+  border-radius: var(--cm-radius);
 }
 
 .md-typeset .md-button {
   padding: 0.55em 1.6em;
-  border: 1px solid var(--lc-edge);
+  border: 1px solid var(--cm-edge);
   border-radius: 999px;
   background: transparent;
-  color: var(--lc-heading);
+  color: var(--cm-heading);
   font-weight: 600;
 }
 
 .md-typeset .md-button:hover {
   border-color: var(--md-primary-fg-color);
   background: transparent;
-  color: var(--lc-heading);
+  color: var(--cm-heading);
 }
 
 .md-typeset .md-button--primary {
   border-color: var(--md-primary-fg-color);
   background: var(--md-primary-fg-color);
-  color: var(--lc-action-fg);
+  color: var(--cm-action-fg);
 }
 
 .md-typeset .md-button--primary:hover {
-  border-color: var(--lc-action-hover);
-  background: var(--lc-action-hover);
-  color: var(--lc-action-fg);
+  border-color: var(--cm-action-hover);
+  background: var(--cm-action-hover);
+  color: var(--cm-action-fg);
 }
 
 .md-typeset .md-button:focus-visible {
@@ -117,39 +117,39 @@
 }
 
 /* Home: the title, then the window. */
-.lc-hero {
+.cm-hero {
   position: relative;
   padding: 2rem 0 0;
   text-align: center;
 }
 
-.md-typeset .lc-hero__logo {
+.md-typeset .cm-hero__logo {
   display: block;
   margin: 0 auto 0.8rem;
 }
 
-.md-typeset .lc-hero__title {
+.md-typeset .cm-hero__title {
   margin: 0 0 0.7rem;
   font-size: clamp(3.4rem, 14vw, 5.2rem);
   line-height: 1;
   letter-spacing: -0.025em;
 }
 
-.md-typeset .lc-hero__title .headerlink {
+.md-typeset .cm-hero__title .headerlink {
   display: none;
 }
 
-.md-typeset .lc-hero__tagline {
+.md-typeset .cm-hero__tagline {
   max-width: 32rem;
   margin: 0 auto 0.8rem;
-  font-family: var(--lc-serif);
+  font-family: var(--cm-serif);
   font-size: clamp(1.25rem, 5vw, 1.65rem);
   line-height: 1.25;
   text-wrap: balance;
-  color: var(--lc-heading);
+  color: var(--cm-heading);
 }
 
-.md-typeset .lc-hero__lede {
+.md-typeset .cm-hero__lede {
   max-width: 33rem;
   margin: 0 auto 1.3rem;
   font-size: 0.9rem;
@@ -157,15 +157,15 @@
   color: var(--md-default-fg-color--light);
 }
 
-.md-typeset .lc-hero__actions {
+.md-typeset .cm-hero__actions {
   margin: 0;
 }
 
-.lc-hero__actions .md-button {
+.cm-hero__actions .md-button {
   margin: 0.25rem;
 }
 
-.md-typeset .lc-hero__window {
+.md-typeset .cm-hero__window {
   position: relative;
   width: auto;
   max-width: none;
@@ -174,7 +174,7 @@
 
 /* The image carries its own shadow and 70px of room for it at each side.
    No display here: the theme hides the #only-dark or #only-light one. */
-.md-typeset .lc-hero__window img {
+.md-typeset .cm-hero__window img {
   position: relative;
   vertical-align: top;
   width: 100%;
@@ -184,95 +184,95 @@
   border-radius: 0;
 }
 
-.md-typeset .lc-hero__window p {
+.md-typeset .cm-hero__window p {
   margin: 0;
 }
 
 /* Features. */
-.md-typeset .lc-features > ul > li {
+.md-typeset .cm-features > ul > li {
   border-color: var(--md-default-fg-color--lightest);
-  border-radius: var(--lc-radius);
+  border-radius: var(--cm-radius);
 }
 
-.md-typeset .lc-features > ul > li:hover {
+.md-typeset .cm-features > ul > li:hover {
   border-color: var(--md-default-fg-color--lightest);
   box-shadow: none;
 }
 
-.md-typeset .lc-features .lucide,
-.md-typeset .lc-features .twemoji {
+.md-typeset .cm-features .lucide,
+.md-typeset .cm-features .twemoji {
   color: var(--md-primary-fg-color);
 }
 
 /* Color schemes: three across, two on a phone. */
-.lc-schemes {
+.cm-schemes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem;
   margin: 1rem 0;
 }
 
-.md-typeset .lc-schemes figure {
+.md-typeset .cm-schemes figure {
   width: 100%;
   margin: 0;
 }
 
-.md-typeset .lc-schemes figure p {
+.md-typeset .cm-schemes figure p {
   margin: 0;
 }
 
-.md-typeset .lc-schemes img {
+.md-typeset .cm-schemes img {
   display: block;
   width: 100%;
 }
 
-.md-typeset .lc-schemes figcaption {
+.md-typeset .cm-schemes figcaption {
   margin: 0.4rem 0 0;
   font-style: normal;
   font-size: 0.75rem;
 }
 
 @media (max-width: 44.98em) {
-  .lc-schemes {
+  .cm-schemes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Brand page. */
-.lc-logo-row {
+.cm-logo-row {
   display: flex;
   align-items: flex-end;
   gap: 1.5rem;
   margin: 1rem 0;
 }
 
-.md-typeset .lc-logo-row p {
+.md-typeset .cm-logo-row p {
   display: contents;
 }
 
-.md-typeset .lc-logo-row img {
+.md-typeset .cm-logo-row img {
   border-radius: 0;
 }
 
-.lc-swatches {
+.cm-swatches {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: 0.8rem;
   margin: 1rem 0;
 }
 
-.lc-swatch {
+.cm-swatch {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   overflow: hidden;
   padding-bottom: 0.7rem;
   border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: var(--lc-radius);
+  border-radius: var(--cm-radius);
   font-size: 0.72rem;
 }
 
-.lc-swatch::before {
+.cm-swatch::before {
   content: "";
   height: 3.2rem;
   margin-bottom: 0.5rem;
@@ -280,11 +280,11 @@
   background: var(--swatch);
 }
 
-.lc-swatch > * {
+.cm-swatch > * {
   align-self: flex-start;
   margin: 0 0.8rem;
 }
 
-.lc-swatch span {
+.cm-swatch span {
   color: var(--md-default-fg-color--light);
 }

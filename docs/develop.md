@@ -1,6 +1,6 @@
 # Develop
 
-Lucent is written in Rust, on GTK 4, libadwaita, GtkSourceView and WebKitGTK. [Get started](start.md#build-it-yourself) lists what to install first.
+CrowMD is written in Rust, on GTK 4, libadwaita, GtkSourceView and WebKitGTK. [Get started](start.md#build-it-yourself) lists what to install first.
 
 ```sh
 make run FILE=notes.md   # build and open a file
@@ -28,14 +28,14 @@ make deb                 # Debian package, in target/deb
 
 When you type, the editor parses the whole document, which is quick, and compares the result with the last one. Only the lines that changed get new styling, which is the slow part.
 
-`build.rs` compresses MathJax and Mermaid into the program. They unpack once, into `~/.cache/lucent`.
+`build.rs` compresses MathJax and Mermaid into the program. They unpack once, into `~/.cache/crowmd`.
 
 ## Drive it with a script
 
-Debug builds read a list of steps from `LUCENT_SCRIPT`, so you can test the window without touching it:
+Debug builds read a list of steps from `CROWMD_SCRIPT`, so you can test the window without touching it:
 
 ```sh
-LUCENT_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
+CROWMD_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
   sleep 1500; shot /tmp/split.png; quit" cargo run
 ```
 
@@ -53,15 +53,15 @@ LUCENT_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
 | `js CODE` | Run JavaScript in the preview |
 | `quit` | Close without saving |
 
-`tools/shots/shots.sh` uses it to take every screenshot on this site, on a virtual display. Run your own scripts under `dbus-run-session` if you have Lucent open, or they go to that window.
+`tools/shots/shots.sh` uses it to take every screenshot on this site, on a virtual display. Run your own scripts under `dbus-run-session` if you have CrowMD open, or they go to that window.
 
-`LUCENT_TIMING=1` prints how long each restyle takes.
+`CROWMD_TIMING=1` prints how long each restyle takes.
 
 ## Release
 
-1. Raise the version in `Cargo.toml`, and add it to `data/com.sergiogimenez.Lucent.metainfo.xml`.
+1. Raise the version in `Cargo.toml`, and add it to `data/com.sergiogimenez.CrowMD.metainfo.xml`.
 2. Run `make deb` on Debian 13.
-3. Publish `lucent_amd64.deb` and `lucent_amd64.deb.sha256` from `target/deb` in a GitHub release. The [installer](install.sh) always takes them from the latest one.
+3. Publish `crowmd_amd64.deb` and `crowmd_amd64.deb.sha256` from `target/deb` in a GitHub release. The [installer](install.sh) always takes them from the latest one.
 
 ## This site
 

@@ -61,6 +61,11 @@ impl Default for Settings {
 }
 
 fn path() -> PathBuf {
+    gtk::glib::user_config_dir().join("crowmd").join("settings.json")
+}
+
+/// Where they were while the app was called Lucent, up to 0.1.1.
+fn old_path() -> PathBuf {
     gtk::glib::user_config_dir().join("lucent").join("settings.json")
 }
 
@@ -71,6 +76,7 @@ thread_local! {
 
 fn load() -> Settings {
     std::fs::read_to_string(path())
+        .or_else(|_| std::fs::read_to_string(old_path()))
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default()

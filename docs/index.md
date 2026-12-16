@@ -1,36 +1,36 @@
 ---
-title: Lucent
+title: CrowMD
 description: An extremely simple, fast, lightweight and beautiful Markdown editor. For GNOME, with LaTeX, Mermaid and vim motions.
 hide:
   - navigation
   - toc
 ---
 
-<div class="lc-hero" markdown>
+<div class="cm-hero" markdown>
 
-<img src="assets/logo.svg" alt="" class="lc-hero__logo" width="96" height="96">
+<img src="assets/logo.svg" alt="" class="cm-hero__logo" width="96" height="96">
 
-# Lucent { .lc-hero__title }
+# CrowMD { .cm-hero__title }
 
-<p class="lc-hero__tagline">An extremely simple, fast, lightweight and beautiful Markdown editor.</p>
+<p class="cm-hero__tagline">An extremely simple, fast, lightweight and beautiful Markdown editor.</p>
 
-<p class="lc-hero__lede">For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside while you write, and math and diagrams are drawn in place.</p>
+<p class="cm-hero__lede">For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside while you write, and math and diagrams are drawn in place.</p>
 
-<p class="lc-hero__actions" markdown>
+<p class="cm-hero__actions" markdown>
 [Get started](start.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/sergio-gimenez/lucent){ .md-button }
+[View on GitHub](https://github.com/sergio-gimenez/crowmd){ .md-button }
 </p>
 
-<figure class="lc-hero__window" markdown>
-![Lucent in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-dark.webp#only-dark){ width="1302" height="1082" }
-![Lucent in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-light.webp#only-light){ width="1302" height="1082" }
+<figure class="cm-hero__window" markdown>
+![CrowMD in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-dark.webp#only-dark){ width="1302" height="1082" }
+![CrowMD in Write mode: a note with inline and display math, a callout and a flowchart](assets/hero-light.webp#only-light){ width="1302" height="1082" }
 </figure>
 
 </div>
 
 ## What you get
 
-<div class="grid cards lc-features" markdown>
+<div class="grid cards cm-features" markdown>
 
 -   :lucide-pen-line: **Write what you read**
 
@@ -94,7 +94,7 @@ hide:
 
 ## Six color schemes
 
-<div class="lc-schemes" markdown>
+<div class="cm-schemes" markdown>
 
 <figure markdown>![Adwaita](assets/schemes/adwaita.webp)<figcaption>Adwaita</figcaption></figure>
 <figure markdown>![Catppuccin](assets/schemes/catppuccin.webp)<figcaption>Catppuccin</figcaption></figure>
@@ -109,12 +109,12 @@ Each one comes in light and dark and follows your GNOME style. [Color schemes an
 
 ## Small and quick
 
-Lucent is one 7.5 MB program, or 5.8 MB without diagrams. It draws with your system's GTK and WebKitGTK instead of shipping a browser of its own, and as you type it restyles only the lines you changed, so a long document stays as responsive as a short one.
+CrowMD is one 7.5 MB program, or 5.8 MB without diagrams. It draws with your system's GTK and WebKitGTK instead of shipping a browser of its own, and as you type it restyles only the lines you changed, so a long document stays as responsive as a short one.
 
 On Debian 13:
 
 ```sh
-curl -fsSL https://lucent.sergiogimenez.com/install.sh | sh
+curl -fsSL https://crowmd.sergiogimenez.com/install.sh | sh
 ```
 
 [Get started](start.md){ .md-button .md-button--primary }

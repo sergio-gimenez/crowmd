@@ -18,7 +18,7 @@ mod gen {
 pub fn assets_dir() -> &'static Path {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        let dir = glib::user_cache_dir().join("lucent").join(format!("web-{}", gen::HASH));
+        let dir = glib::user_cache_dir().join("crowmd").join(format!("web-{}", gen::HASH));
         if !dir.join(".complete").exists() {
             for (rel, packed, bytes) in gen::FILES {
                 let p = dir.join(rel);
@@ -89,7 +89,7 @@ pub struct Preview {
 impl Preview {
     pub fn new() -> Rc<Preview> {
         let ucm = webkit::UserContentManager::new();
-        ucm.register_script_message_handler("lucent", None);
+        ucm.register_script_message_handler("crowmd", None);
         let settings = webkit::Settings::new();
         settings.set_enable_javascript(true);
         settings.set_allow_file_access_from_file_urls(true);
@@ -109,7 +109,7 @@ impl Preview {
         webview.set_background_color(&gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
 
         let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        frame.add_css_class("lucent-preview-frame");
+        frame.add_css_class("crowmd-preview-frame");
         frame.append(&webview);
 
         let p = Rc::new(Preview {
@@ -127,7 +127,7 @@ impl Preview {
         });
 
         ucm.connect_script_message_received(
-            Some("lucent"),
+            Some("crowmd"),
             clone!(
                 #[weak]
                 p,
@@ -184,7 +184,7 @@ impl Preview {
             Some("ready") => {
                 self.ready.set(true);
                 if let Some(t) = self.pending_theme.borrow_mut().take() {
-                    self.js(&format!("lucent.setTheme({t})"));
+                    self.js(&format!("crowmd.setTheme({t})"));
                 }
                 if let Some(h) = self.pending_html.borrow_mut().take() {
                     self.push_html(&h);
@@ -249,7 +249,7 @@ impl Preview {
 
     fn push_html(&self, html: &str) {
         let json = serde_json::to_string(html).unwrap_or_else(|_| "\"\"".into());
-        self.js(&format!("lucent.update({json})"));
+        self.js(&format!("crowmd.update({json})"));
     }
 
     pub fn set_html(&self, html: String) {
@@ -262,7 +262,7 @@ impl Preview {
 
     pub fn set_theme(&self, json: String) {
         if self.ready.get() {
-            self.js(&format!("lucent.setTheme({json})"));
+            self.js(&format!("crowmd.setTheme({json})"));
         } else {
             *self.pending_theme.borrow_mut() = Some(json);
         }
@@ -285,14 +285,14 @@ impl Preview {
         *self.base.borrow_mut() = url.clone();
         if self.ready.get() {
             let json = serde_json::to_string(&url).unwrap_or_default();
-            self.js(&format!("lucent.setBase({json})"));
+            self.js(&format!("crowmd.setBase({json})"));
         }
     }
 
     /// 0-based, fractional source line.
     pub fn scroll_to_line(&self, line: f64) {
         if self.ready.get() {
-            self.js(&format!("lucent.scrollToLine({})", line + 1.0));
+            self.js(&format!("crowmd.scrollToLine({})", line + 1.0));
         } else {
             self.pending_line.set(Some(line));
         }

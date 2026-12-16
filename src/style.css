@@ -1,38 +1,38 @@
 /* Layout and shape. Colors live in theme.rs, generated per scheme. */
 
-window.lucent headerbar,
-window.lucent toolbarview > .top-bar,
-window.lucent toolbarview > .bottom-bar,
-window.lucent searchbar > revealer > box {
+window.crowmd headerbar,
+window.crowmd toolbarview > .top-bar,
+window.crowmd toolbarview > .bottom-bar,
+window.crowmd searchbar > revealer > box {
   background: none;
   box-shadow: none;
 }
 
-window.lucent searchbar > revealer > box {
+window.crowmd searchbar > revealer > box {
   border-bottom: none;
   padding: 4px 8px 6px;
 }
 
-window.lucent textview.lucent-editor,
-window.lucent textview.lucent-editor > text,
-window.lucent textview.lucent-editor > border,
-window.lucent .lucent-stage,
-window.lucent scrolledwindow.lucent-editor-scroller {
+window.crowmd textview.crowmd-editor,
+window.crowmd textview.crowmd-editor > text,
+window.crowmd textview.crowmd-editor > border,
+window.crowmd .crowmd-stage,
+window.crowmd scrolledwindow.crowmd-editor-scroller {
   background: none;
 }
 
-window.lucent textview.lucent-editor > border.left gutter {
+window.crowmd textview.crowmd-editor > border.left gutter {
   background: none;
 }
 
-window.lucent paned.lucent-paned > separator {
+window.crowmd paned.crowmd-paned > separator {
   min-width: 1px;
   min-height: 1px;
   margin: 0;
   border: none;
 }
 
-.lucent-preview-frame {
+.crowmd-preview-frame {
   transition: background-color 200ms ease;
 }
 
@@ -68,37 +68,37 @@ window.lucent paned.lucent-paned > separator {
 }
 
 /* Sidebar */
-.lucent-sidebar row.outline-row {
+.crowmd-sidebar row.outline-row {
   padding: 5px 10px;
   border-radius: 8px;
   margin: 0 6px;
 }
 
-.lucent-sidebar row.outline-row label {
+.crowmd-sidebar row.outline-row label {
   font-size: 0.92em;
 }
 
-.lucent-sidebar row.outline-row.level-1 label {
+.crowmd-sidebar row.outline-row.level-1 label {
   font-weight: 700;
 }
 
-.lucent-sidebar row.outline-row.level-2 label {
+.crowmd-sidebar row.outline-row.level-2 label {
   font-weight: 600;
 }
 
-.lucent-sidebar row.outline-row.level-4 label,
-.lucent-sidebar row.outline-row.level-5 label,
-.lucent-sidebar row.outline-row.level-6 label {
+.crowmd-sidebar row.outline-row.level-4 label,
+.crowmd-sidebar row.outline-row.level-5 label,
+.crowmd-sidebar row.outline-row.level-6 label {
   opacity: 0.7;
 }
 
-.lucent-sidebar row.file-row {
+.crowmd-sidebar row.file-row {
   padding: 6px 10px;
   border-radius: 8px;
   margin: 0 6px;
 }
 
-.lucent-sidebar row.file-row image {
+.crowmd-sidebar row.file-row image {
   opacity: 0.6;
 }
 

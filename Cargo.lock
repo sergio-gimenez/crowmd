@@ -115,6 +115,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "crowmd"
+version = "0.2.0"
+dependencies = [
+ "comrak",
+ "gtk4",
+ "libadwaita",
+ "miniz_oxide 0.8.9",
+ "pulldown-cmark",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sourceview5",
+ "syntect",
+ "two-face",
+ "webkit6",
+]
+
+[[package]]
 name = "emojis"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -583,24 +601,6 @@ name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
-
-[[package]]
-name = "lucent"
-version = "0.1.1"
-dependencies = [
- "comrak",
- "gtk4",
- "libadwaita",
- "miniz_oxide 0.8.9",
- "pulldown-cmark",
- "roxmltree",
- "serde",
- "serde_json",
- "sourceview5",
- "syntect",
- "two-face",
- "webkit6",
-]
 
 [[package]]
 name = "memchr"

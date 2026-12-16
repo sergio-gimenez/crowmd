@@ -1,12 +1,12 @@
 [Desktop Entry]
-Name=Lucent
+Name=CrowMD
 Comment=An extremely simple, fast, lightweight and beautiful Markdown editor
-Exec=lucent %U
-Icon=com.sergiogimenez.Lucent
+Exec=crowmd %U
+Icon=com.sergiogimenez.CrowMD
 Terminal=false
 Type=Application
 Categories=Utility;TextEditor;GTK;GNOME;
 MimeType=text/markdown;text/x-markdown;
 Keywords=markdown;notes;editor;latex;mermaid;vim;
 StartupNotify=true
-StartupWMClass=com.sergiogimenez.Lucent
+StartupWMClass=com.sergiogimenez.CrowMD

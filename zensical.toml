@@ -1,11 +1,11 @@
 [project]
-site_name = "Lucent"
+site_name = "CrowMD"
 site_description = "An extremely simple, fast, lightweight and beautiful Markdown editor. For GNOME, with LaTeX, Mermaid and vim motions."
-site_url = "https://lucent.sergiogimenez.com/"
-repo_url = "https://github.com/sergio-gimenez/lucent"
-repo_name = "sergio-gimenez/lucent"
+site_url = "https://crowmd.sergiogimenez.com/"
+repo_url = "https://github.com/sergio-gimenez/crowmd"
+repo_name = "sergio-gimenez/crowmd"
 edit_uri = "edit/main/docs/"
-copyright = "Lucent is MIT licensed"
+copyright = "CrowMD is MIT licensed"
 docs_dir = "docs"
 site_dir = "public"
 nav = [
@@ -25,7 +25,7 @@ nav = [
 ]
 extra_css = [
   "https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&display=swap",
-  "stylesheets/lucent.css",
+  "stylesheets/crowmd.css",
 ]
 
 [project.theme]
@@ -77,7 +77,7 @@ toggle.name = "Switch to system preference"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
-link = "https://github.com/sergio-gimenez/lucent"
+link = "https://github.com/sergio-gimenez/crowmd"
 
 [project.markdown_extensions]
 abbr = {}

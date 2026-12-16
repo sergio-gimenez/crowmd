@@ -1,4 +1,4 @@
-//! Lucent: a Markdown editor for GNOME.
+//! CrowMD: a Markdown editor for GNOME.
 
 #[cfg(debug_assertions)]
 mod devtools;
@@ -23,20 +23,20 @@ use gtk::{gdk, gio, glib};
 
 use window::Window;
 
-const APP_ID: &str = "com.sergiogimenez.Lucent";
+const APP_ID: &str = "com.sergiogimenez.CrowMD";
 
 const ICONS: &[(&str, &str)] = &[
-    ("lucent-write-symbolic", include_str!("../data/icons/lucent-write-symbolic.svg")),
-    ("lucent-source-symbolic", include_str!("../data/icons/lucent-source-symbolic.svg")),
-    ("lucent-split-symbolic", include_str!("../data/icons/lucent-split-symbolic.svg")),
-    ("lucent-preview-symbolic", include_str!("../data/icons/lucent-preview-symbolic.svg")),
-    ("com.sergiogimenez.Lucent", include_str!("../data/com.sergiogimenez.Lucent.svg")),
+    ("crowmd-write-symbolic", include_str!("../data/icons/crowmd-write-symbolic.svg")),
+    ("crowmd-source-symbolic", include_str!("../data/icons/crowmd-source-symbolic.svg")),
+    ("crowmd-split-symbolic", include_str!("../data/icons/crowmd-split-symbolic.svg")),
+    ("crowmd-preview-symbolic", include_str!("../data/icons/crowmd-preview-symbolic.svg")),
+    ("com.sergiogimenez.CrowMD", include_str!("../data/com.sergiogimenez.CrowMD.svg")),
 ];
 
 fn install_icons() {
     // In a theme's layout: loose in a search path, GTK wouldn't recolor them
     // to the text color, and they'd stay near-black on dark.
-    let root = glib::user_cache_dir().join("lucent").join("icons");
+    let root = glib::user_cache_dir().join("crowmd").join("icons");
     let dir = root.join("hicolor/scalable/actions");
     let _ = std::fs::create_dir_all(&dir);
     for (name, svg) in ICONS {
@@ -100,13 +100,13 @@ fn add_app_actions(app: &adw::Application) {
     });
     action("about", |app| {
         let about = adw::AboutDialog::builder()
-            .application_name("Lucent")
+            .application_name("CrowMD")
             .application_icon(APP_ID)
             .version(env!("CARGO_PKG_VERSION"))
             .comments("An extremely simple, fast, lightweight and beautiful Markdown editor.")
             .developer_name("Sergio Gimenez")
-            .website("https://lucent.sergiogimenez.com")
-            .issue_url("https://github.com/sergio-gimenez/lucent/issues")
+            .website("https://crowmd.sergiogimenez.com")
+            .issue_url("https://github.com/sergio-gimenez/crowmd/issues")
             .copyright("© 2026 Sergio Gimenez")
             .license_type(gtk::License::MitX11)
             .build();

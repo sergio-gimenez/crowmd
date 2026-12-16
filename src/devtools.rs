@@ -1,4 +1,4 @@
-//! Debug builds only: `LUCENT_SCRIPT="sleep 1200; shot /tmp/a.png; action win.mode-3; ..."`
+//! Debug builds only: `CROWMD_SCRIPT="sleep 1200; shot /tmp/a.png; action win.mode-3; ..."`
 //! drives the first window and saves screenshots, for
 //! checking the look without a human at the keyboard.
 
@@ -152,7 +152,7 @@ fn run(steps: Vec<String>, app: adw::Application) {
 }
 
 pub fn start(app: &adw::Application) {
-    let Ok(script) = std::env::var("LUCENT_SCRIPT") else { return };
+    let Ok(script) = std::env::var("CROWMD_SCRIPT") else { return };
     let steps: Vec<String> = script.split(';').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
     let app = app.clone();
     glib::timeout_add_local_once(Duration::from_millis(300), move || run(steps, app));

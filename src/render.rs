@@ -222,7 +222,7 @@ impl Renderer {
         let args = glib::VariantDict::new(None);
         args.insert("json", serde_json::to_string(&items).unwrap_or_default().as_str());
         self.webview.call_async_javascript_function(
-            "return await lucentMath(JSON.parse(json));",
+            "return await crowmdMath(JSON.parse(json));",
             Some(&args.end()),
             None,
             None,
@@ -269,7 +269,7 @@ impl Renderer {
             r.done();
         };
         self.webview.call_async_javascript_function(
-            "return await lucentDiagram(src, theme, maxWidth);",
+            "return await crowmdDiagram(src, theme, maxWidth);",
             Some(&args.end()),
             None,
             None,

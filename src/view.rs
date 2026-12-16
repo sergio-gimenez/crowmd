@@ -69,7 +69,7 @@ mod imp {
 
     #[glib::object_subclass]
     impl ObjectSubclass for MdView {
-        const NAME: &'static str = "LucentMdView";
+        const NAME: &'static str = "CrowMdView";
         type Type = super::MdView;
         type ParentType = sourceview::View;
     }

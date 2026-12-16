@@ -132,29 +132,29 @@ pub fn gtk_css(t: &Theme) -> String {
   {accent_vars}
   {window_fg}
 }}
-window.lucent, window.lucent.background {{
+window.crowmd, window.crowmd.background {{
   background-color: {bg};
 }}
-window.lucent .lucent-sidebar {{
+window.crowmd .crowmd-sidebar {{
   background-color: {side};
 }}
-window.lucent .lucent-sidebar .navigation-sidebar {{ background: none; }}
-window.lucent paned.lucent-paned > separator {{
+window.crowmd .crowmd-sidebar .navigation-sidebar {{ background: none; }}
+window.crowmd paned.crowmd-paned > separator {{
   background: linear-gradient(to bottom, {seam0} 0%, {seam1} 18%, {seam1} 82%, {seam0} 100%);
 }}
-window.lucent .lucent-preview-frame {{
+window.crowmd .crowmd-preview-frame {{
   background-color: {sheet};
 }}
-window.lucent .vim-pill.normal {{ color: {vim_normal}; background-color: {vim_normal_bg}; }}
-window.lucent .vim-pill.insert {{ color: {vim_insert}; background-color: {vim_insert_bg}; }}
-window.lucent .vim-pill.visual {{ color: {vim_visual}; background-color: {vim_visual_bg}; }}
-window.lucent .vim-pill.replace {{ color: {vim_replace}; background-color: {vim_replace_bg}; }}
-window.lucent .vim-pill.command {{ color: {fgc}; background-color: {cmd_bg}; }}
-window.lucent .outline-row.level-1 label {{ color: {heading}; }}
-window.lucent .status-chip {{ background-color: {chip}; box-shadow: 0 0 0 1px {chip_edge}; }}
-textview.lucent-editor.rich {{ {writing} }}
-textview.lucent-editor.source {{ {code} }}
-textview.lucent-editor > text selection {{ background-color: {sel}; }}
+window.crowmd .vim-pill.normal {{ color: {vim_normal}; background-color: {vim_normal_bg}; }}
+window.crowmd .vim-pill.insert {{ color: {vim_insert}; background-color: {vim_insert_bg}; }}
+window.crowmd .vim-pill.visual {{ color: {vim_visual}; background-color: {vim_visual_bg}; }}
+window.crowmd .vim-pill.replace {{ color: {vim_replace}; background-color: {vim_replace_bg}; }}
+window.crowmd .vim-pill.command {{ color: {fgc}; background-color: {cmd_bg}; }}
+window.crowmd .outline-row.level-1 label {{ color: {heading}; }}
+window.crowmd .status-chip {{ background-color: {chip}; box-shadow: 0 0 0 1px {chip_edge}; }}
+textview.crowmd-editor.rich {{ {writing} }}
+textview.crowmd-editor.source {{ {code} }}
+textview.crowmd-editor > text selection {{ background-color: {sel}; }}
 .scheme-card.selected {{ box-shadow: 0 0 0 2px {accent}; }}
 "#,
         side = rgba(surface, 0.52),
@@ -206,7 +206,7 @@ pub fn apply_gtk_css(t: &Theme) {
 }
 
 fn styles_dir() -> PathBuf {
-    gtk::glib::user_cache_dir().join("lucent").join("styles")
+    gtk::glib::user_cache_dir().join("crowmd").join("styles")
 }
 
 fn src_color(hex: &str, a: f64) -> String {
@@ -220,7 +220,7 @@ pub fn source_scheme(t: &Theme) -> Option<sourceview::StyleScheme> {
     let c = t.colors();
     let fg = c.fg;
     let id = format!(
-        "lucent-{}-{}-{}",
+        "crowmd-{}-{}-{}",
         t.palette.id,
         if t.dark { "dark" } else { "light" },
         t.accent.trim_start_matches('#')
@@ -233,7 +233,7 @@ pub fn source_scheme(t: &Theme) -> Option<sourceview::StyleScheme> {
     let _ = std::fs::create_dir_all(&dir);
     let xml = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
-<style-scheme id="{id}" name="Lucent {name}" version="1.0">
+<style-scheme id="{id}" name="CrowMD {name}" version="1.0">
   <style name="text" foreground="{fg}"/>
   <style name="selection" background="{sel}"/>
   <style name="selection-unfocused" background="{sel2}"/>
@@ -268,7 +268,7 @@ pub fn source_scheme(t: &Theme) -> Option<sourceview::StyleScheme> {
     manager.scheme(&id)
 }
 
-/// JSON consumed by `lucent.setTheme()` in the preview.
+/// JSON consumed by `crowmd.setTheme()` in the preview.
 pub fn preview_json(t: &Theme) -> String {
     let c = t.colors();
     let mut vars = serde_json::Map::new();

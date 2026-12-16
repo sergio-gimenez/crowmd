@@ -92,7 +92,7 @@ mod tests {
     struct Dir(PathBuf);
     impl Dir {
         fn new(name: &str) -> Dir {
-            let d = std::env::temp_dir().join(format!("lucent-images-{}-{name}", std::process::id()));
+            let d = std::env::temp_dir().join(format!("crowmd-images-{}-{name}", std::process::id()));
             let _ = fs::remove_dir_all(&d);
             fs::create_dir_all(d.join("note")).unwrap();
             Dir(d)
