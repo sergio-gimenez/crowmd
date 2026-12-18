@@ -28,9 +28,13 @@ And these are CrowMD's:
 | --- | --- |
 | `:w` | Save |
 | `:w name.md` | Save under another name |
-| `:q` | Close the window; asks about unsaved changes |
+| `:q` | Close the tab; asks about unsaved changes |
 | `:q!` | Close without saving |
 | `:wq`, `:x` | Save and close |
+| `:qa` | Close the window |
+| `:e name.md`, `:tabe name.md` | Open a file in a tab |
+| `:tabnew` | Open an empty tab |
+| `gt`, `gT` | Next or previous tab |
 
 ## The clipboard
 

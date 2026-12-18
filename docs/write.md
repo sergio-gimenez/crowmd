@@ -59,6 +59,14 @@ A new note has no folder yet, so CrowMD asks you to save it first.
 
 ++ctrl+f++ finds text and ++ctrl+h++ replaces it.
 
+## Tabs
+
+Each file opens in its own tab, and ++ctrl+t++ starts an empty one. The tab bar shows up with the second tab. A file that is already open isn't opened twice: CrowMD takes you to its tab.
+
+Every tab keeps its own cursor, scroll position and undo history. The view is the same for all of them. Drag a tab out of the bar to give it a window of its own, or onto another window to move it there.
+
+When you open CrowMD again, the files you had open come back.
+
 ## Saving
 
 ++ctrl+s++ saves. Turn on *Save automatically* in Preferences and CrowMD saves a moment after you stop typing, once the file has a name.

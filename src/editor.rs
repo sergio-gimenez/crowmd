@@ -209,6 +209,42 @@ impl Tags {
 
 type Cb<T> = RefCell<Vec<Box<dyn Fn(T)>>>;
 
+/// What a vim command wants from the window.
+#[derive(Clone, Debug, PartialEq)]
+pub enum VimAsk {
+    Write(Option<String>),
+    Close { save: bool, force: bool },
+    CloseAll { force: bool },
+    /// A file, or an empty tab.
+    Open(Option<String>),
+    /// This many tabs to the right.
+    Turn(i32),
+}
+
+/// A text property of the vim emulation. Its getters in the bindings abort
+/// on null, which is what these are once it has no view.
+fn vim_text(ctx: &sourceview::VimIMContext, property: &str) -> String {
+    ctx.property::<Option<String>>(property).unwrap_or_default()
+}
+
+/// The commands vim emulation leaves to the app.
+fn vim_command(line: &str) -> Option<VimAsk> {
+    let line = line.trim().trim_start_matches(':');
+    let (cmd, arg) = line.split_once(' ').unwrap_or((line, ""));
+    let arg = Some(arg.trim()).filter(|a| !a.is_empty()).map(str::to_string);
+    let force = cmd.ends_with('!');
+    Some(match (cmd.trim_end_matches('!'), arg) {
+        ("q" | "quit" | "tabc" | "tabclose", None) => VimAsk::Close { save: false, force },
+        ("wq" | "x" | "xit", None) => VimAsk::Close { save: true, force: false },
+        ("qa" | "qall", None) => VimAsk::CloseAll { force },
+        ("tabnew" | "tabe" | "tabedit", arg) => VimAsk::Open(arg),
+        ("e" | "edit", Some(arg)) => VimAsk::Open(Some(arg)),
+        ("tabn" | "tabnext", None) => VimAsk::Turn(1),
+        ("tabp" | "tabprevious" | "tabN" | "tabNext", None) => VimAsk::Turn(-1),
+        _ => return None,
+    })
+}
+
 pub struct Editor {
     pub view: MdView,
     pub buffer: sourceview::Buffer,
@@ -228,6 +264,8 @@ pub struct Editor {
     /// for it, and the room it needs.
     collapses: RefCell<Vec<((usize, usize), gtk::TextTag, i32)>>,
     renderer: RefCell<Option<Rc<Renderer>>>,
+    /// Drawings arrived while the editor was out of sight.
+    stale: Cell<bool>,
     /// What the buffer's tags currently show, to diff the next pass against.
     applied: RefCell<Option<Applied>>,
     /// Characters edited since the last restyle, as (start, end).
@@ -241,8 +279,7 @@ pub struct Editor {
     on_analyzed: Cb<Rc<Doc>>,
     on_cursor: Cb<(i32, i32)>,
     on_vim: Cb<(VimMode, String)>,
-    on_vim_write: Cb<Option<String>>,
-    on_vim_quit: Cb<bool>,
+    on_vim_ask: Cb<VimAsk>,
     on_link: Cb<String>,
 }
 
@@ -368,6 +405,7 @@ impl Editor {
             conceals: RefCell::new(Vec::new()),
             collapses: RefCell::new(Vec::new()),
             renderer: RefCell::new(None),
+            stale: Cell::new(false),
             applied: RefCell::new(None),
             dirty: Cell::new(None),
             slots: RefCell::new(Slots::default()),
@@ -377,8 +415,7 @@ impl Editor {
             on_analyzed: RefCell::new(Vec::new()),
             on_cursor: RefCell::new(Vec::new()),
             on_vim: RefCell::new(Vec::new()),
-            on_vim_write: RefCell::new(Vec::new()),
-            on_vim_quit: RefCell::new(Vec::new()),
+            on_vim_ask: RefCell::new(Vec::new()),
             on_link: RefCell::new(Vec::new()),
         });
 
@@ -442,6 +479,15 @@ impl Editor {
                 }
             }
         ));
+        ed.view.connect_map(clone!(
+            #[weak(rename_to = ed)]
+            ed,
+            move |_| {
+                if ed.stale.take() {
+                    ed.schedule();
+                }
+            }
+        ));
         ed.view.connect_left_margin_notify(clone!(
             #[weak(rename_to = ed)]
             ed,
@@ -476,11 +522,8 @@ impl Editor {
     pub fn connect_vim(&self, f: impl Fn((VimMode, String)) + 'static) {
         self.on_vim.borrow_mut().push(Box::new(f));
     }
-    pub fn connect_vim_write(&self, f: impl Fn(Option<String>) + 'static) {
-        self.on_vim_write.borrow_mut().push(Box::new(f));
-    }
-    pub fn connect_vim_quit(&self, f: impl Fn(bool) + 'static) {
-        self.on_vim_quit.borrow_mut().push(Box::new(f));
+    pub fn connect_vim_ask(&self, f: impl Fn(VimAsk) + 'static) {
+        self.on_vim_ask.borrow_mut().push(Box::new(f));
     }
     pub fn connect_link(&self, f: impl Fn(String) + 'static) {
         self.on_link.borrow_mut().push(Box::new(f));
@@ -1094,13 +1137,20 @@ impl Editor {
     }
 
     pub fn set_renderer(self: &Rc<Self>, r: Rc<Renderer>) {
-        let weak = Rc::downgrade(self);
+        // The renderer is shared by a window's tabs, and outlives them. A tab
+        // out of sight waits until it is shown again.
+        let (weak, from) = (Rc::downgrade(self), Rc::downgrade(&r));
         r.connect_done(move || {
-            if let Some(ed) = weak.upgrade() {
-                if ed.rich.get() {
+            let Some(ed) = weak.upgrade() else { return false };
+            let ours = ed.renderer.borrow().as_ref().is_some_and(|r| std::ptr::eq(Rc::as_ptr(r), from.as_ptr()));
+            if ours && ed.rich.get() {
+                if ed.view.is_mapped() {
                     ed.schedule();
+                } else {
+                    ed.stale.set(true);
                 }
             }
+            ours
         });
         *self.renderer.borrow_mut() = Some(r);
     }
@@ -1206,6 +1256,12 @@ impl Editor {
 
     // ───────────── vim ─────────────
 
+    fn ask(&self, ask: VimAsk) {
+        for cb in self.on_vim_ask.borrow().iter() {
+            cb(ask.clone());
+        }
+    }
+
     fn emit_vim(&self, mode: VimMode, keys: String) {
         for cb in self.on_vim.borrow().iter() {
             cb((mode, keys.clone()));
@@ -1223,6 +1279,15 @@ impl Editor {
             self.view.emit_paste_clipboard();
             return glib::Propagation::Stop;
         }
+        // gt and gT go through the tabs; vim emulation has neither.
+        if matches!(key, gdk::Key::t | gdk::Key::T) && self.vim_mode.get() == VimMode::Normal {
+            let ctx = self.vim.borrow().as_ref().map(|(ctx, _)| ctx.clone());
+            if let Some(ctx) = ctx.filter(|c| vim_text(c, "command-text") == "g") {
+                ctx.reset();
+                self.ask(VimAsk::Turn(if key == gdk::Key::t { 1 } else { -1 }));
+                return glib::Propagation::Stop;
+            }
+        }
         let down = match key {
             gdk::Key::Down | gdk::Key::KP_Down => true,
             gdk::Key::Up | gdk::Key::KP_Up => false,
@@ -1233,7 +1298,7 @@ impl Editor {
             return glib::Propagation::Proceed;
         }
         let pending = match self.vim.borrow().as_ref() {
-            Some((ctx, _)) => !ctx.command_text().is_empty(),
+            Some((ctx, _)) => !vim_text(ctx, "command-text").is_empty(),
             None => return glib::Propagation::Proceed,
         };
         let mode = self.vim_mode.get();
@@ -1271,8 +1336,8 @@ impl Editor {
                 #[weak(rename_to = ed)]
                 self,
                 move |ctx: &sourceview::VimIMContext| {
-                    let bar = ctx.command_bar_text().to_string();
-                    let keys = ctx.command_text().to_string();
+                    let bar = vim_text(ctx, "command-bar-text");
+                    let keys = vim_text(ctx, "command-text");
                     let mode = if bar.starts_with("-- INSERT") {
                         VimMode::Insert
                     } else if bar.starts_with("-- VISUAL") {
@@ -1294,11 +1359,7 @@ impl Editor {
             ctx.connect_write(clone!(
                 #[weak(rename_to = ed)]
                 self,
-                move |_, _, path| {
-                    for cb in ed.on_vim_write.borrow().iter() {
-                        cb(path.map(str::to_string));
-                    }
-                }
+                move |_, _, path| ed.ask(VimAsk::Write(path.map(str::to_string)))
             ));
             ctx.connect_execute_command(clone!(
                 #[weak(rename_to = ed)]
@@ -1306,22 +1367,8 @@ impl Editor {
                 #[upgrade_or]
                 false,
                 move |_, cmd| {
-                    let cmd = cmd.trim().trim_start_matches(':');
-                    let (save, quit) = match cmd {
-                        "q" | "quit" | "q!" | "quit!" => (false, true),
-                        "wq" | "x" | "wq!" | "x!" => (true, true),
-                        _ => return false,
-                    };
-                    if save {
-                        for cb in ed.on_vim_write.borrow().iter() {
-                            cb(None);
-                        }
-                    }
-                    if quit {
-                        for cb in ed.on_vim_quit.borrow().iter() {
-                            cb(cmd.ends_with('!'));
-                        }
-                    }
+                    let Some(ask) = vim_command(cmd) else { return false };
+                    ed.ask(ask);
                     true
                 }
             ));
@@ -1540,6 +1587,19 @@ fn percent_decode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::percent_decode;
+
+    #[test]
+    fn reads_vim_commands() {
+        use super::{vim_command, VimAsk};
+        assert_eq!(vim_command(":q"), Some(VimAsk::Close { save: false, force: false }));
+        assert_eq!(vim_command("q!"), Some(VimAsk::Close { save: false, force: true }));
+        assert_eq!(vim_command(":wq"), Some(VimAsk::Close { save: true, force: false }));
+        assert_eq!(vim_command(":qa!"), Some(VimAsk::CloseAll { force: true }));
+        assert_eq!(vim_command(":tabnew"), Some(VimAsk::Open(None)));
+        assert_eq!(vim_command(":e my notes.md"), Some(VimAsk::Open(Some("my notes.md".into()))));
+        assert_eq!(vim_command(":e"), None);
+        assert_eq!(vim_command(":s/q/x/"), None);
+    }
 
     #[test]
     fn decodes_image_paths() {

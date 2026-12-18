@@ -15,7 +15,8 @@ make deb                 # Debian package, in target/deb
 
 | File | What it does |
 | --- | --- |
-| `src/window.rs` | The window: views, sidebar, search, opening and saving |
+| `src/window.rs` | The window: tabs, views, sidebar, search, opening and saving |
+| `src/tab.rs` | One open document, its file and its state |
 | `src/editor.rs` | The editor: styling, hidden marks, vim, formatting |
 | `src/images.rs` | Stores pasted and dropped images |
 | `src/view.rs` | Draws math, diagrams, images and code blocks behind the text |
@@ -49,6 +50,10 @@ CROWMD_SCRIPT="sleep 1500; open $PWD/README.md; sleep 2000; action win.mode-3; \
 | `palette ID`, `style NAME`, `vim on` | Change a setting |
 | `size WxH` | Resize the window |
 | `shot PATH` | Save a PNG of the window |
+| `tabs LABEL` | List the open tabs |
+| `wait N`, `wait NAME` | Wait until N tabs are open, or that document is on show |
+| `detach`, `attach` | Move the current tab to a new window, or back to the first |
+| `find TEXT` | Search, and print the number of matches |
 | `verify` | Check the styling against a full restyle |
 | `js CODE` | Run JavaScript in the preview |
 | `quit` | Close without saving |

@@ -1,4 +1,5 @@
-//! One document window.
+//! A window and the tabs in it. Each tab is a document; the preview, the
+//! sidebar and the search bar show the selected one.
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -10,12 +11,13 @@ use gtk::glib::{self, clone};
 use gtk::{gdk, gio};
 use sourceview::prelude::*;
 
-use crate::editor::{Editor, VimMode};
+use crate::editor::{Editor, VimAsk, VimMode};
 use crate::images;
 use crate::markdown::{self, Doc, Heading};
 use crate::preview::Preview;
 use crate::render::Renderer;
 use crate::settings::{self, Settings};
+use crate::tab::Tab;
 use crate::theme::Theme;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -49,8 +51,45 @@ impl Mode {
 }
 
 thread_local! {
-    // The registry owns the windows; a window leaves it when GTK destroys it.
+    // The registry owns the windows; a window leaves it when it closes. GTK
+    // only destroys a window once nothing holds it, so that would be too late.
     static WINDOWS: RefCell<Vec<Rc<Window>>> = const { RefCell::new(Vec::new()) };
+    // Tabs between two windows: GTK takes one out before it puts it in.
+    static MOVING: RefCell<Vec<Rc<Tab>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The window that holds `tab`, which changes when it is dragged to another.
+fn window_of(tab: &Rc<Tab>) -> Option<Rc<Window>> {
+    all().into_iter().find(|w| w.tabs.borrow().iter().any(|t| Rc::ptr_eq(t, tab)))
+}
+
+/// After tabs left their windows. A dragged tab is in no window until it is
+/// dropped, with its text only here: nothing may be let go before that.
+fn settle() {
+    let windows = all();
+    if windows.iter().any(|w| w.tab_view.is_transferring_page()) {
+        return;
+    }
+    // Nobody took these in: they were closed.
+    for tab in MOVING.with(|m| m.take()) {
+        // While its text still exists: vim keeps marks in it.
+        tab.editor.set_vim(false);
+    }
+    for w in windows {
+        if w.tab_view.n_pages() == 0 {
+            w.closing.set(true);
+            w.win.close();
+        } else if w.win.is_active() {
+            w.remember_session();
+        }
+    }
+}
+
+/// The window to open something in: the one in front.
+pub fn active(app: &adw::Application) -> Option<Rc<Window>> {
+    let front = app.active_window();
+    let all = all();
+    all.iter().find(|w| front.as_ref().is_some_and(|f| f == w.win.upcast_ref::<gtk::Window>())).or(all.first()).cloned()
 }
 
 pub fn all() -> Vec<Rc<Window>> {
@@ -98,7 +137,8 @@ pub struct Window {
     title: adw::WindowTitle,
     modes: adw::ToggleGroup,
     banner: adw::Banner,
-    pub editor: Rc<Editor>,
+    tab_view: adw::TabView,
+    tabs: RefCell<Vec<Rc<Tab>>>,
     pub preview: Rc<Preview>,
     renderer: Rc<Renderer>,
     paned: gtk::Paned,
@@ -116,32 +156,43 @@ pub struct Window {
     replace_entry: gtk::Entry,
     replace_row: gtk::Box,
     search_count: gtk::Label,
-    search: sourceview::SearchContext,
-    file: RefCell<Option<gio::File>>,
-    welcome: Cell<bool>,
     mode: Cell<Mode>,
     render_timer: RefCell<Option<glib::SourceId>>,
-    autosave_timer: RefCell<Option<glib::SourceId>>,
     guard_editor: Cell<i64>,
     guard_preview: Cell<i64>,
-    preview_line: Cell<f64>,
     headings: RefCell<Vec<Heading>>,
-    monitor: RefCell<Option<gio::FileMonitor>>,
-    ignore_disk_until: Cell<i64>,
     closing: Cell<bool>,
+    /// Asking about unsaved changes before closing.
+    asking: Cell<bool>,
+    /// Reopening the last session, which must not overwrite it halfway.
+    restoring: Cell<bool>,
 }
 
 impl Window {
+    /// A window with an empty document.
     pub fn new(app: &adw::Application) -> Rc<Window> {
+        let w = Window::without_tabs(app);
+        w.new_tab();
+        w
+    }
+
+    /// A window for a tab on its way from another.
+    fn without_tabs(app: &adw::Application) -> Rc<Window> {
         let s = settings::get();
-        let editor = Editor::new();
         let preview = Preview::new();
 
         // ── editor stage with the floating status chip ──
-        editor.scroller.add_css_class("crowmd-editor-scroller");
+        let tab_view = adw::TabView::new();
+        // Ctrl+Home and Ctrl+End belong to the text.
+        tab_view.remove_shortcuts(
+            adw::TabViewShortcuts::CONTROL_HOME
+                | adw::TabViewShortcuts::CONTROL_END
+                | adw::TabViewShortcuts::CONTROL_SHIFT_HOME
+                | adw::TabViewShortcuts::CONTROL_SHIFT_END,
+        );
         let stage = gtk::Overlay::new();
         stage.add_css_class("crowmd-stage");
-        stage.set_child(Some(&editor.scroller));
+        stage.set_child(Some(&tab_view));
         let chip = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         chip.add_css_class("status-chip");
         chip.set_halign(gtk::Align::End);
@@ -167,7 +218,6 @@ impl Window {
         // Draws math and diagrams for Write mode; never seen, never clicked.
         let renderer = Renderer::new();
         stage.add_overlay(&renderer.webview);
-        editor.set_renderer(renderer.clone());
 
         let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
         paned.add_css_class("crowmd-paned");
@@ -221,9 +271,6 @@ impl Window {
         search_bar.set_child(Some(&search_box));
         search_bar.connect_entry(&search_entry);
         search_bar.set_show_close_button(true);
-        let search = sourceview::SearchContext::new(&editor.buffer, None::<&sourceview::SearchSettings>);
-        search.set_highlight(true);
-        search.settings().set_wrap_around(true);
 
         // ── header ──
         let title = adw::WindowTitle::new("Untitled", "");
@@ -240,6 +287,7 @@ impl Window {
 
         let menu = gio::Menu::new();
         let s1 = gio::Menu::new();
+        s1.append(Some("New Tab"), Some("win.new-tab"));
         s1.append(Some("New Window"), Some("app.new-window"));
         s1.append(Some("Open…"), Some("win.open"));
         s1.append(Some("Save As…"), Some("win.save-as"));
@@ -278,9 +326,19 @@ impl Window {
         let banner = adw::Banner::new("This file changed on disk");
         banner.set_button_label(Some("Reload"));
 
+        // Hidden while there is a single document.
+        let tab_bar = adw::TabBar::new();
+        tab_bar.set_view(Some(&tab_view));
+        let tab_btn = gtk::Button::from_icon_name("tab-new-symbolic");
+        tab_btn.set_tooltip_text(Some("New tab (Ctrl+T)"));
+        tab_btn.set_action_name(Some("win.new-tab"));
+        tab_btn.add_css_class("flat");
+        tab_bar.set_end_action_widget(Some(&tab_btn));
+
         let content = adw::ToolbarView::new();
         content.set_top_bar_style(adw::ToolbarStyle::Flat);
         content.add_top_bar(&header);
+        content.add_top_bar(&tab_bar);
         content.add_top_bar(&banner);
         content.add_top_bar(&search_bar);
         content.set_content(Some(&paned));
@@ -364,7 +422,8 @@ impl Window {
             title,
             modes,
             banner,
-            editor,
+            tab_view,
+            tabs: RefCell::new(Vec::new()),
             preview,
             renderer,
             paned,
@@ -382,28 +441,20 @@ impl Window {
             replace_entry,
             replace_row,
             search_count,
-            search,
-            file: RefCell::new(None),
-            welcome: Cell::new(false),
             // A new window starts somewhere you can type, never in Preview.
             mode: Cell::new(match Mode::from_name(&s.mode) {
                 Mode::Preview => Mode::Write,
                 m => m,
             }),
             render_timer: RefCell::new(None),
-            autosave_timer: RefCell::new(None),
             guard_editor: Cell::new(0),
             guard_preview: Cell::new(0),
-            preview_line: Cell::new(0.0),
             headings: RefCell::new(Vec::new()),
-            monitor: RefCell::new(None),
-            ignore_disk_until: Cell::new(0),
             closing: Cell::new(false),
+            asking: Cell::new(false),
+            restoring: Cell::new(false),
         });
         WINDOWS.with(|ws| ws.borrow_mut().push(w.clone()));
-        w.win.connect_destroy(|win| {
-            WINDOWS.with(|ws| ws.borrow_mut().retain(|x| &x.win != win));
-        });
 
         w.wire(&prev_btn, &next_btn, &replace_btn, &replace_all_btn);
         w.add_actions();
@@ -411,109 +462,340 @@ impl Window {
         w.apply_theme(&Theme::current());
         w.set_mode(w.mode.get(), false);
         w.modes.set_active_name(Some(w.mode.get().name()));
-        w.update_title();
         w
+    }
+
+    // ───────────────────────── tabs ─────────────────────────
+
+    /// The document on show. `None` only while a window opens or closes.
+    pub fn tab(&self) -> Option<Rc<Tab>> {
+        let page = self.tab_view.selected_page()?;
+        self.tab_of(&page)
+    }
+
+    fn tab_of(&self, page: &adw::TabPage) -> Option<Rc<Tab>> {
+        let child = page.child();
+        self.tabs.borrow().iter().find(|t| t.editor.scroller.upcast_ref::<gtk::Widget>() == &child).cloned()
+    }
+
+    fn is_current(&self, tab: &Rc<Tab>) -> bool {
+        self.tab().is_some_and(|t| Rc::ptr_eq(&t, tab))
+    }
+
+    /// The open documents, in the order of the tab bar.
+    pub fn all_tabs(&self) -> Vec<Rc<Tab>> {
+        (0..self.tab_view.n_pages()).filter_map(|i| self.tab_of(&self.tab_view.nth_page(i))).collect()
+    }
+
+    /// An empty document beside the current one, selected.
+    pub fn new_tab(self: &Rc<Self>) -> Rc<Tab> {
+        let tab = Tab::new();
+        wire_tab(&tab);
+        tab.editor.apply_settings(&settings::get());
+        tab.editor.apply_theme(&Theme::current());
+        let before = self.tab_view.selected_page();
+        self.tabs.borrow_mut().push(tab.clone());
+        let page = self.tab_view.add_page(&tab.editor.scroller, before.as_ref());
+        self.tab_view.set_selected_page(&page);
+        tab
+    }
+
+    pub fn select(&self, tab: &Tab) {
+        if let Some(page) = tab.page.borrow().as_ref() {
+            self.tab_view.set_selected_page(page);
+        }
+    }
+
+    /// A tab arrived: a new one, or one dragged from another window.
+    fn attached(self: &Rc<Self>, page: &adw::TabPage) {
+        let child = page.child();
+        let moved = MOVING.with(|m| {
+            let mut m = m.borrow_mut();
+            let i = m.iter().position(|t| t.editor.scroller.upcast_ref::<gtk::Widget>() == &child)?;
+            Some(m.remove(i))
+        });
+        if let Some(tab) = moved {
+            self.tabs.borrow_mut().push(tab.clone());
+            // Its turn may have come while it was in no window.
+            if tab.is_modified() {
+                schedule_autosave(&tab);
+            }
+            let w = self.clone();
+            glib::idle_add_local_once(move || w.switched());
+        }
+        let Some(tab) = self.tab_of(page) else { return };
+        *tab.page.borrow_mut() = Some(page.clone());
+        tab.editor.set_renderer(self.renderer.clone());
+        self.update_title(&tab);
+    }
+
+    /// A tab left: closed, or on its way to another window.
+    fn detached(self: &Rc<Self>, page: &adw::TabPage) {
+        if let Some(tab) = self.tab_of(page) {
+            self.tabs.borrow_mut().retain(|t| !Rc::ptr_eq(t, &tab));
+            MOVING.with(|m| m.borrow_mut().push(tab));
+        }
+        glib::idle_add_local_once(settle);
+    }
+
+    /// What dragging the current tab out of the bar does.
+    #[cfg(debug_assertions)]
+    pub fn detach(self: &Rc<Self>) {
+        let (Some(app), Some(page)) = (self.win.application().and_downcast(), self.tab_view.selected_page()) else { return };
+        let new = Window::without_tabs(&app);
+        new.win.present();
+        self.tab_view.transfer_page(&page, &new.tab_view, 0);
+    }
+
+    /// Puts the current tab of the other window at the end of this one.
+    #[cfg(debug_assertions)]
+    pub fn attach_from(self: &Rc<Self>, other: &Rc<Window>) {
+        if let Some(page) = other.tab_view.selected_page() {
+            other.tab_view.transfer_page(&page, &self.tab_view, self.tab_view.n_pages());
+        }
+    }
+
+    /// Another tab is on show: bring the shared parts of the window to it.
+    fn switched(self: &Rc<Self>) {
+        let Some(tab) = self.tab() else { return };
+        // The page still shows the other document; what it reports is not ours.
+        let until = now_ms() + 400;
+        self.guard_preview.set(until);
+        self.guard_editor.set(until);
+        let mode = self.mode.get();
+        let line = if mode == Mode::Preview { tab.preview_line.get() } else { tab.editor.top_line() };
+
+        tab.editor.set_mode(mode == Mode::Write, mode != Mode::Split);
+        self.preview.set_base_dir(tab.base_dir().as_deref());
+        if mode.shows_preview() {
+            self.render_now();
+            let w = self.clone();
+            let tab = tab.clone();
+            glib::timeout_add_local_once(Duration::from_millis(60), move || {
+                if w.is_current(&tab) {
+                    w.guard_preview.set(now_ms() + 300);
+                    w.preview.scroll_to_line(line);
+                }
+            });
+        }
+        *self.headings.borrow_mut() = tab.editor.doc().headings.clone();
+        self.rebuild_outline();
+        self.rebuild_files();
+        self.show_words(tab.editor.doc().words);
+        self.show_position(tab.pos.get());
+        let (vim, keys) = tab.vim.borrow().clone();
+        self.show_vim(vim, &keys);
+        self.banner.set_revealed(tab.conflict.get());
+        self.search_here();
+        self.update_search_count();
+        self.update_title(&tab);
+        self.remember_session();
+
+        if !self.search_bar.is_search_mode() {
+            // Once GTK is done moving the focus itself.
+            let w = self.clone();
+            glib::idle_add_local_once(move || w.focus_document());
+        }
+    }
+
+    /// Lets go of the window as it closes.
+    fn closed(self: &Rc<Self>) {
+        self.closing.set(true);
+        for tab in self.all_tabs() {
+            tab.editor.set_vim(false);
+        }
+        WINDOWS.with(|ws| ws.borrow_mut().retain(|x| !Rc::ptr_eq(x, self)));
+    }
+
+    fn focus_document(&self) {
+        if self.mode.get() == Mode::Preview {
+            self.preview.webview.grab_focus();
+        } else if let Some(tab) = self.tab() {
+            tab.editor.view.grab_focus();
+        }
+    }
+
+    /// Remembers which files are open, to bring them back next time.
+    fn remember_session(&self) {
+        if self.restoring.get() || self.closing.get() {
+            return;
+        }
+        let name = |t: &Rc<Tab>| t.path().map(|p| p.to_string_lossy().to_string());
+        let open: Vec<String> = self.all_tabs().iter().filter_map(name).collect();
+        if open.is_empty() {
+            return;
+        }
+        let s = settings::get();
+        let last = self.tab().as_ref().and_then(name).or(s.last_file.clone());
+        if open != s.open_files || last != s.last_file {
+            settings::update_quiet(|s| {
+                s.open_files = open;
+                s.last_file = last;
+            });
+        }
+    }
+
+    /// Opens the files of the last session, with the same one on show.
+    pub async fn restore_session(self: &Rc<Self>, files: Vec<String>, last: Option<String>) {
+        self.restoring.set(true);
+        let exists = |p: &String| Path::new(p).is_file();
+        for f in files.iter().filter(|p| exists(p)) {
+            self.open_file(gio::File::for_path(f)).await;
+        }
+        if let Some(f) = last.filter(exists) {
+            self.open_file(gio::File::for_path(f)).await;
+        }
+        self.restoring.set(false);
+        self.remember_session();
+    }
+
+    /// Closes a tab, asking about unsaved changes. The last one takes the
+    /// window with it.
+    fn close_tab(self: &Rc<Self>) {
+        if self.tab_view.n_pages() <= 1 {
+            self.win.close();
+        } else if let Some(page) = self.tab_view.selected_page() {
+            self.tab_view.close_page(&page);
+        }
+    }
+
+    fn vim_ask(self: &Rc<Self>, tab: &Rc<Tab>, ask: VimAsk) {
+        match ask {
+            VimAsk::Write(path) => {
+                let (w, tab) = (self.clone(), tab.clone());
+                glib::spawn_future_local(async move { w.save_named(&tab, path).await });
+            }
+            VimAsk::Close { save, force } => {
+                let (w, tab) = (self.clone(), tab.clone());
+                glib::spawn_future_local(async move {
+                    if save && !w.save(&tab).await {
+                        return;
+                    }
+                    if force {
+                        tab.editor.buffer.set_modified(false);
+                    }
+                    w.select(&tab);
+                    w.close_tab();
+                });
+            }
+            VimAsk::CloseAll { force } => {
+                // Closing takes vim down, so not while it runs this command.
+                let w = self.clone();
+                glib::idle_add_local_once(move || {
+                    if force {
+                        w.closing.set(true);
+                    }
+                    w.win.close();
+                });
+            }
+            VimAsk::Open(None) => {
+                self.new_tab();
+            }
+            VimAsk::Open(Some(name)) => {
+                let file = gio::File::for_path(self.base_dir().unwrap_or_else(glib::home_dir).join(name));
+                let w = self.clone();
+                glib::spawn_future_local(async move { w.open_file(file).await });
+            }
+            VimAsk::Turn(by) => {
+                let n = self.tab_view.n_pages();
+                if let Some(page) = self.tab_view.selected_page() {
+                    let i = (self.tab_view.page_position(&page) + by).rem_euclid(n);
+                    self.tab_view.set_selected_page(&self.tab_view.nth_page(i));
+                }
+            }
+        }
     }
 
     // ───────────────────────── wiring ─────────────────────────
 
     fn wire(self: &Rc<Self>, prev_btn: &gtk::Button, next_btn: &gtk::Button, replace_btn: &gtk::Button, replace_all_btn: &gtk::Button) {
-        let ed = &self.editor;
-
-        ed.connect_analyzed(clone!(
+        self.tab_view.connect_page_attached(clone!(
             #[weak(rename_to = w)]
             self,
-            move |doc| w.analyzed(doc)
+            move |_, page, _| w.attached(page)
         ));
-        ed.connect_cursor(clone!(
+        self.tab_view.connect_page_detached(clone!(
             #[weak(rename_to = w)]
             self,
-            move |(line, col)| {
-                w.pos_label.set_label(&format!("Ln {line}, Col {col}"));
-                w.highlight_outline(line as usize - 1);
+            move |_, page, _| w.detached(page)
+        ));
+        self.tab_view.connect_is_transferring_page_notify(|view| {
+            if !view.is_transferring_page() {
+                glib::idle_add_local_once(settle);
+            }
+        });
+        self.tab_view.connect_page_reordered(clone!(
+            #[weak(rename_to = w)]
+            self,
+            move |_, _, _| w.remember_session()
+        ));
+        self.tab_view.connect_selected_page_notify(clone!(
+            #[weak(rename_to = w)]
+            self,
+            move |_| w.switched()
+        ));
+        self.tab_view.connect_close_page(clone!(
+            #[weak(rename_to = w)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |view, page| {
+                let Some(tab) = w.tab_of(page).filter(|t| t.is_modified()) else { return glib::Propagation::Proceed };
+                let (view, page) = (view.clone(), page.clone());
+                glib::spawn_future_local(async move {
+                    let go = w.confirm_discard(&tab).await;
+                    view.close_page_finish(&page, go);
+                });
+                glib::Propagation::Stop
             }
         ));
-        ed.connect_vim(clone!(
+        // A tab dragged out of the bar gets a window of its own.
+        self.tab_view.connect_create_window(clone!(
             #[weak(rename_to = w)]
             self,
-            move |(mode, keys)| w.show_vim(mode, &keys)
-        ));
-        ed.connect_vim_write(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |path| {
-                glib::spawn_future_local(clone!(
-                    #[weak]
-                    w,
-                    async move {
-                        if let Some(p) = path.filter(|p| !p.is_empty()) {
-                            let base = w.base_dir().unwrap_or_else(glib::home_dir);
-                            let target = base.join(p);
-                            *w.file.borrow_mut() = Some(gio::File::for_path(&target));
-                            w.welcome.set(false);
-                        }
-                        w.save().await;
-                    }
-                ));
-            }
-        ));
-        ed.connect_vim_quit(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |force| {
-                if force {
-                    w.closing.set(true);
-                }
-                w.win.close();
-            }
-        ));
-        ed.connect_link(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |url| w.open_link(&url)
-        ));
-
-        self.editor.buffer.connect_modified_changed(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |_| w.update_title()
-        ));
-        self.editor.buffer.connect_changed(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |_| w.schedule_autosave()
-        ));
-
-        // Scroll sync, both directions.
-        self.editor.scroller.vadjustment().connect_value_changed(clone!(
-            #[weak(rename_to = w)]
-            self,
+            #[upgrade_or]
+            None,
             move |_| {
-                if w.mode.get() != Mode::Split || !settings::get().sync_scroll || now_ms() < w.guard_editor.get() {
-                    return;
-                }
-                w.guard_preview.set(now_ms() + 160);
-                let line = w.editor.top_line();
-                w.preview_line.set(line);
-                w.preview.scroll_to_line(line);
+                let app = w.win.application().and_downcast::<adw::Application>()?;
+                let new = Window::without_tabs(&app);
+                new.win.present();
+                Some(new.tab_view.clone())
             }
         ));
+        self.win.connect_is_active_notify(clone!(
+            #[weak(rename_to = w)]
+            self,
+            move |win| {
+                if win.is_active() {
+                    w.remember_session();
+                }
+            }
+        ));
+
+        // Scroll sync from the page; wire_tab() has the other direction.
         self.preview.connect_scroll(clone!(
             #[weak(rename_to = w)]
             self,
             move |line| {
-                w.preview_line.set(line);
+                let Some(tab) = w.tab() else { return };
+                if now_ms() >= w.guard_preview.get() || w.mode.get() == Mode::Preview {
+                    tab.preview_line.set(line);
+                }
                 if w.mode.get() != Mode::Split || !settings::get().sync_scroll || now_ms() < w.guard_preview.get() {
                     return;
                 }
                 w.guard_editor.set(now_ms() + 160);
-                w.editor.scroll_to_line(line);
+                tab.editor.scroll_to_line(line);
             }
         ));
         self.preview.connect_task(clone!(
             #[weak(rename_to = w)]
             self,
-            move |line| w.editor.toggle_task_on_line(line)
+            move |line| {
+                if let Some(tab) = w.tab() {
+                    tab.editor.toggle_task_on_line(line);
+                }
+            }
         ));
         self.preview.connect_jump(clone!(
             #[weak(rename_to = w)]
@@ -522,7 +804,9 @@ impl Window {
                 if w.mode.get() == Mode::Preview {
                     w.modes.set_active_name(Some("split"));
                 }
-                w.editor.goto_line(line);
+                if let Some(tab) = w.tab() {
+                    tab.editor.goto_line(line);
+                }
             }
         ));
         self.preview.connect_link(clone!(
@@ -554,8 +838,8 @@ impl Window {
                 if let Some(line) = line {
                     if w.mode.get() == Mode::Preview {
                         w.preview.scroll_to_line(line as f64);
-                    } else {
-                        w.editor.goto_line(line);
+                    } else if let Some(tab) = w.tab() {
+                        tab.editor.goto_line(line);
                         if w.mode.get() == Mode::Split {
                             w.preview.scroll_to_line(line as f64);
                         }
@@ -573,9 +857,6 @@ impl Window {
                 let name = row.widget_name();
                 let path = PathBuf::from(name.as_str());
                 let file = gio::File::for_path(&path);
-                if w.file.borrow().as_ref().map(|f| f.equal(&file)).unwrap_or(false) {
-                    return;
-                }
                 glib::spawn_future_local(clone!(
                     #[weak]
                     w,
@@ -591,22 +872,22 @@ impl Window {
             self,
             move |b| {
                 b.set_revealed(false);
-                let file = w.file.borrow().clone();
-                if let Some(f) = file {
+                let Some(tab) = w.tab() else { return };
+                tab.conflict.set(false);
+                if let Some(f) = tab.file() {
                     glib::spawn_future_local(async move {
-                        w.load(f, true).await;
+                        w.load(&tab, f, true).await;
                     });
                 }
             }
         ));
 
         // Search
-        let search = self.search.clone();
         self.search_entry.connect_search_changed(clone!(
             #[weak(rename_to = w)]
             self,
-            move |e| {
-                w.search.settings().set_search_text(Some(e.text().as_str()).filter(|t| !t.is_empty()));
+            move |_| {
+                w.search_here();
                 w.find(true, false);
             }
         ));
@@ -630,7 +911,7 @@ impl Window {
             self,
             move |_| {
                 w.search_bar.set_search_mode(false);
-                w.editor.view.grab_focus();
+                w.focus_document();
             }
         ));
         let shift_enter = gtk::EventControllerKey::new();
@@ -658,11 +939,6 @@ impl Window {
             self,
             move |_| w.find(true, true)
         ));
-        search.connect_occurrences_count_notify(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |_| w.update_search_count()
-        ));
         replace_btn.connect_clicked(clone!(
             #[weak(rename_to = w)]
             self,
@@ -673,7 +949,9 @@ impl Window {
             self,
             move |_| {
                 let with = w.replace_entry.text();
-                let _ = w.search.replace_all(with.as_str());
+                if let Some(tab) = w.tab() {
+                    let _ = tab.search.replace_all(with.as_str());
+                }
             }
         ));
         self.replace_entry.connect_activate(clone!(
@@ -685,7 +963,7 @@ impl Window {
             #[weak(rename_to = w)]
             self,
             move |b| {
-                w.search.set_highlight(b.is_search_mode());
+                w.search_here();
                 if !b.is_search_mode() {
                     w.replace_row.set_visible(false);
                 }
@@ -709,34 +987,38 @@ impl Window {
         ));
         self.win.add_controller(drop);
 
-        self.editor.view.connect_paste_clipboard(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |view| {
-                if w.paste_image() {
-                    view.stop_signal_emission_by_name("paste-clipboard");
-                }
-            }
-        ));
-
         self.win.connect_close_request(clone!(
             #[weak(rename_to = w)]
             self,
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_| {
-                if w.closing.get() || !w.editor.buffer.is_modified() {
+                let unsaved: Vec<Rc<Tab>> = w.all_tabs().into_iter().filter(|t| t.is_modified()).collect();
+                if w.closing.get() || unsaved.is_empty() {
+                    w.remember_session();
                     w.remember_geometry();
+                    w.closed();
                     return glib::Propagation::Proceed;
+                }
+                if w.asking.replace(true) {
+                    return glib::Propagation::Stop;
                 }
                 glib::spawn_future_local(clone!(
                     #[weak]
                     w,
                     async move {
-                        if w.confirm_discard().await {
-                            w.closing.set(true);
-                            w.win.close();
+                        for tab in unsaved {
+                            w.select(&tab);
+                            if !w.confirm_discard(&tab).await {
+                                w.asking.set(false);
+                                return;
+                            }
                         }
+                        w.asking.set(false);
+                        // Saving may have given a file to a new note.
+                        w.remember_session();
+                        w.closing.set(true);
+                        w.win.close();
                     }
                 ));
                 glib::Propagation::Stop
@@ -762,13 +1044,17 @@ impl Window {
         add("save", Box::new(|w| {
             let w = w.clone();
             glib::spawn_future_local(async move {
-                w.save().await;
+                if let Some(tab) = w.tab() {
+                    w.save(&tab).await;
+                }
             });
         }));
         add("save-as", Box::new(|w| {
             let w = w.clone();
             glib::spawn_future_local(async move {
-                w.save_as().await;
+                if let Some(tab) = w.tab() {
+                    w.save_as(&tab).await;
+                }
             });
         }));
         add("print", Box::new(|w| {
@@ -777,17 +1063,28 @@ impl Window {
             }
             w.preview.print(&w.win);
         }));
-        add("close", Box::new(|w| w.win.close()));
+        add("new-tab", Box::new(|w| {
+            w.new_tab();
+        }));
+        add("close", Box::new(|w| w.close_tab()));
+        add("close-window", Box::new(|w| w.win.close()));
         add("find", Box::new(|w| w.open_search(false)));
         add("replace", Box::new(|w| w.open_search(true)));
         add("toggle-sidebar", Box::new(|w| w.split.set_show_sidebar(!w.split.shows_sidebar())));
-        add("bold", Box::new(|w| w.editor.wrap("**", "**")));
-        add("italic", Box::new(|w| w.editor.wrap("*", "*")));
-        add("code", Box::new(|w| w.editor.wrap("`", "`")));
-        add("strike", Box::new(|w| w.editor.wrap("~~", "~~")));
-        add("link", Box::new(|w| w.editor.insert_link()));
+        let edit = |name: &str, f: Box<dyn Fn(&Editor)>| {
+            add(name, Box::new(move |w| {
+                if let Some(tab) = w.tab() {
+                    f(&tab.editor);
+                }
+            }));
+        };
+        edit("bold", Box::new(|e| e.wrap("**", "**")));
+        edit("italic", Box::new(|e| e.wrap("*", "*")));
+        edit("code", Box::new(|e| e.wrap("`", "`")));
+        edit("strike", Box::new(|e| e.wrap("~~", "~~")));
+        edit("link", Box::new(|e| e.insert_link()));
         for lvl in 0..=3usize {
-            add(&format!("heading-{lvl}"), Box::new(move |w| w.editor.set_heading(lvl)));
+            edit(&format!("heading-{lvl}"), Box::new(move |e| e.set_heading(lvl)));
         }
         add("zoom-in", Box::new(|_| zoom(1)));
         add("zoom-out", Box::new(|_| zoom(-1)));
@@ -811,7 +1108,11 @@ impl Window {
         let shows_editor = mode != Mode::Preview;
         self.stage.set_visible(shows_editor);
         self.preview.frame.set_visible(mode.shows_preview());
-        self.editor.set_mode(mode == Mode::Write, mode != Mode::Split);
+        let tab = self.tab();
+        // The other tabs follow when they are shown.
+        if let Some(tab) = &tab {
+            tab.editor.set_mode(mode == Mode::Write, mode != Mode::Split);
+        }
         if mode == Mode::Split {
             let width = self.paned.width();
             if width > 0 {
@@ -824,9 +1125,9 @@ impl Window {
         if mode.shows_preview() {
             self.render_now();
         }
-        if user {
+        if let Some(tab) = tab.filter(|_| user) {
             // Carry the reading position across views.
-            let line = if prev == Mode::Preview { self.preview_line.get() } else { self.editor.top_line() };
+            let line = if prev == Mode::Preview { tab.preview_line.get() } else { tab.editor.top_line() };
             let w = self.clone();
             glib::timeout_add_local_once(Duration::from_millis(60), move || {
                 if mode.shows_preview() {
@@ -835,19 +1136,17 @@ impl Window {
                 }
                 if shows_editor && prev == Mode::Preview {
                     w.guard_editor.set(now_ms() + 300);
-                    w.editor.scroll_to_line(line);
+                    tab.editor.scroll_to_line(line);
                 }
             });
-            if shows_editor {
-                self.editor.view.grab_focus();
-            } else {
-                self.preview.webview.grab_focus();
-            }
+            self.focus_document();
         }
     }
 
     pub fn apply_settings(self: &Rc<Self>, s: &Settings) {
-        self.editor.apply_settings(s);
+        for tab in self.all_tabs() {
+            tab.editor.apply_settings(s);
+        }
         if let Some(a) = self.win.lookup_action("vim").and_downcast::<gio::SimpleAction>() {
             a.set_state(&s.vim.to_variant());
         }
@@ -860,7 +1159,9 @@ impl Window {
     pub fn apply_theme(&self, t: &Theme) {
         let json = crate::theme::preview_json(t);
         self.renderer.set_theme(json.clone());
-        self.editor.apply_theme(t);
+        for tab in self.all_tabs() {
+            tab.editor.apply_theme(t);
+        }
         self.preview.set_theme(json);
     }
 
@@ -879,11 +1180,21 @@ impl Window {
         self.vim_keys.set_label(keys);
     }
 
-    fn analyzed(self: &Rc<Self>, doc: Rc<Doc>) {
-        self.words_label.set_label(&match doc.words {
+    fn show_words(&self, words: usize) {
+        self.words_label.set_label(&match words {
             1 => "1 word".to_string(),
             n => format!("{} words", thousands(n)),
         });
+    }
+
+    fn show_position(&self, (line, col): (i32, i32)) {
+        self.pos_label.set_label(&format!("Ln {line}, Col {col}"));
+        self.highlight_outline(line as usize - 1);
+    }
+
+    /// The document on show was parsed again.
+    fn analyzed(self: &Rc<Self>, doc: Rc<Doc>) {
+        self.show_words(doc.words);
         // Rows only change with a heading's level or text; lines just move.
         let same_rows = {
             let old = self.headings.borrow();
@@ -914,8 +1225,9 @@ impl Window {
     }
 
     fn render_now(&self) {
-        let html = markdown::to_html(&self.editor.text());
-        self.preview.set_html(html);
+        if let Some(tab) = self.tab() {
+            self.preview.set_html(markdown::to_html(&tab.editor.text()));
+        }
     }
 
     // ───────────────────────── sidebar ─────────────────────────
@@ -960,7 +1272,7 @@ impl Window {
             self.files_stack.set_visible_child_name("empty");
             return;
         };
-        let current = self.file.borrow().as_ref().and_then(|f| f.path());
+        let current = self.tab().and_then(|t| t.path());
         let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
             .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.is_file() && is_markdown(p)).collect())
             .unwrap_or_default();
@@ -985,7 +1297,8 @@ impl Window {
     // ───────────────────────── search ─────────────────────────
 
     fn open_search(&self, replace: bool) {
-        let buf = &self.editor.buffer;
+        let Some(tab) = self.tab() else { return };
+        let buf = &tab.editor.buffer;
         if let Some((s, e)) = buf.selection_bounds() {
             if s.line() == e.line() {
                 self.search_entry.set_text(&buf.text(&s, &e, true));
@@ -1001,8 +1314,32 @@ impl Window {
         self.search_entry.select_region(0, -1);
     }
 
+    /// The search bar's text, searched in the document on show.
+    fn search_here(&self) {
+        let Some(tab) = self.tab() else { return };
+        let on = self.search_bar.is_search_mode();
+        if on {
+            let text = self.search_entry.text();
+            tab.search.settings().set_search_text(Some(text.as_str()).filter(|t| !t.is_empty()));
+        }
+        tab.search.set_highlight(on);
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn find_text(&self, text: &str) {
+        self.search_bar.set_search_mode(true);
+        self.search_entry.set_text(text);
+        let w = all().into_iter().next();
+        glib::timeout_add_local_once(Duration::from_millis(400), move || {
+            if let Some(w) = w {
+                eprintln!("found: {}", w.search_count.label());
+            }
+        });
+    }
+
     fn find(&self, forward: bool, step: bool) {
-        let buf = &self.editor.buffer;
+        let Some(tab) = self.tab() else { return };
+        let buf = &tab.editor.buffer;
         let (mut from, sel_end) = buf.selection_bounds().unwrap_or_else(|| {
             let i = buf.iter_at_mark(&buf.get_insert());
             (i, i)
@@ -1010,16 +1347,17 @@ impl Window {
         if forward && step {
             from = sel_end;
         }
-        let found = if forward { self.search.forward(&from) } else { self.search.backward(&from) };
+        let found = if forward { tab.search.forward(&from) } else { tab.search.backward(&from) };
         if let Some((s, e, _)) = found {
             buf.select_range(&s, &e);
-            self.editor.view.scroll_to_mark(&buf.get_insert(), 0.15, false, 0.0, 0.5);
+            tab.editor.view.scroll_to_mark(&buf.get_insert(), 0.15, false, 0.0, 0.5);
         }
         self.update_search_count();
     }
 
     fn update_search_count(&self) {
-        let total = self.search.occurrences_count();
+        let Some(tab) = self.tab() else { return };
+        let total = tab.search.occurrences_count();
         let text = self.search_entry.text();
         if text.is_empty() {
             self.search_count.set_label("");
@@ -1029,10 +1367,10 @@ impl Window {
             self.search_count.set_label(if total == 0 { "No matches" } else { "" });
             return;
         }
-        let buf = &self.editor.buffer;
+        let buf = &tab.editor.buffer;
         let pos = buf
             .selection_bounds()
-            .map(|(s, e)| self.search.occurrence_position(&s, &e))
+            .map(|(s, e)| tab.search.occurrence_position(&s, &e))
             .unwrap_or(0);
         if pos > 0 {
             self.search_count.set_label(&format!("{pos} of {total}"));
@@ -1042,11 +1380,12 @@ impl Window {
     }
 
     fn replace_one(&self) {
-        let buf = &self.editor.buffer;
+        let Some(tab) = self.tab() else { return };
+        let buf = &tab.editor.buffer;
         let with = self.replace_entry.text();
         if let Some((mut s, mut e)) = buf.selection_bounds() {
-            if self.search.occurrence_position(&s, &e) > 0 {
-                let _ = self.search.replace(&mut s, &mut e, with.as_str());
+            if tab.search.occurrence_position(&s, &e) > 0 {
+                let _ = tab.search.replace(&mut s, &mut e, with.as_str());
             }
         }
         self.find(true, true);
@@ -1054,33 +1393,34 @@ impl Window {
 
     // ───────────────────────── files ─────────────────────────
 
-    pub fn base_dir(&self) -> Option<PathBuf> {
-        self.file.borrow().as_ref().and_then(|f| f.path()).and_then(|p| p.parent().map(Path::to_path_buf))
+    fn base_dir(&self) -> Option<PathBuf> {
+        self.tab().and_then(|t| t.base_dir())
     }
 
-    pub fn is_pristine(&self) -> bool {
-        self.file.borrow().is_none() && !self.editor.buffer.is_modified() && self.editor.text().is_empty()
+    fn update_title(&self, tab: &Rc<Tab>) {
+        let name = tab.name();
+        let shown = if tab.is_modified() { format!("• {name}") } else { name.clone() };
+        let folder = tab.base_dir().map(|d| tilde(&d)).unwrap_or_default();
+        if let Some(page) = tab.page.borrow().as_ref() {
+            page.set_title(&shown);
+            page.set_tooltip(&glib::markup_escape_text(&tab.path().map(|p| tilde(&p)).unwrap_or_else(|| name.clone())));
+        }
+        if self.is_current(tab) {
+            self.title.set_title(&shown);
+            self.title.set_subtitle(if tab.welcome.get() { "Not saved" } else { &folder });
+            self.win.set_title(Some(&format!("{name} — CrowMD")));
+        }
     }
 
-    fn update_title(&self) {
-        let modified = self.editor.buffer.is_modified();
-        let (name, sub) = match self.file.borrow().as_ref() {
-            Some(f) => (
-                f.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_else(|| "Untitled".into()),
-                f.path().and_then(|p| p.parent().map(tilde)).unwrap_or_default(),
-            ),
-            None if self.welcome.get() => ("Welcome".into(), "Not saved".to_string()),
-            None => ("Untitled".into(), String::new()),
-        };
-        self.title.set_title(&if modified { format!("• {name}") } else { name.clone() });
-        self.title.set_subtitle(&sub);
-        self.win.set_title(Some(&format!("{name} — CrowMD")));
-    }
-
-    pub fn show_welcome(&self) {
-        self.welcome.set(true);
-        self.editor.load_text(WELCOME);
-        self.update_title();
+    pub fn show_welcome(self: &Rc<Self>) {
+        if let Some(open) = self.all_tabs().into_iter().find(|t| t.welcome.get()) {
+            self.select(&open);
+            return;
+        }
+        let tab = self.tab().filter(|t| t.is_pristine()).unwrap_or_else(|| self.new_tab());
+        tab.welcome.set(true);
+        tab.editor.load_text(WELCOME);
+        self.update_title(&tab);
     }
 
     fn toast(&self, msg: &str) {
@@ -1089,57 +1429,80 @@ impl Window {
         self.toasts.add_toast(t);
     }
 
+    /// Shows `file`: in the tab that has it already, in any window, or in a
+    /// tab of its own.
     pub async fn open_file(self: &Rc<Self>, file: gio::File) {
-        if self.editor.buffer.is_modified() && !self.confirm_discard().await {
+        if show_if_open(&file) {
             return;
         }
-        self.load(file, false).await;
+        let Some(text) = self.read(&file).await else { return };
+        // It may have been opened twice in a row.
+        if show_if_open(&file) {
+            return;
+        }
+        let tab = self.tab().filter(|t| t.is_pristine()).unwrap_or_else(|| self.new_tab());
+        self.fill(&tab, file, &text, false);
     }
 
-    async fn load(self: &Rc<Self>, file: gio::File, keep_cursor: bool) {
+    /// The text of `file`, or `None` after telling why there is none.
+    async fn read(&self, file: &gio::File) -> Option<String> {
+        let name = || file.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default();
         match file.load_contents_future().await {
-            Ok((bytes, _)) => {
-                // Saving would destroy a picture or any other file that isn't text.
-                let text = match std::str::from_utf8(&bytes) {
-                    Ok(t) if !t.contains('\0') => t.replace("\r\n", "\n"),
-                    _ => {
-                        let name = file.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default();
-                        self.toast(&format!("{name} isn't a UTF-8 text file"));
-                        return;
-                    }
-                };
-                let cursor = self.editor.buffer.cursor_position();
-                let scroll = self.editor.scroller.vadjustment().value();
-                let path = file.path();
-                *self.file.borrow_mut() = Some(file.clone());
-                self.welcome.set(false);
-                let dir = path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
-                self.editor.set_base_dir(dir.clone());
-                self.preview.set_base_dir(dir.as_deref());
-                self.editor.load_text(&text);
-                if keep_cursor {
-                    let it = self.editor.buffer.iter_at_offset(cursor);
-                    self.editor.buffer.place_cursor(&it);
-                    let adj = self.editor.scroller.vadjustment();
-                    glib::idle_add_local_once(move || adj.set_value(scroll));
+            // Saving would destroy a picture or any other file that isn't text.
+            Ok((bytes, _)) => match std::str::from_utf8(&bytes) {
+                Ok(t) if !t.contains('\0') => Some(t.replace("\r\n", "\n")),
+                _ => {
+                    self.toast(&format!("{} isn't a UTF-8 text file", name()));
+                    None
                 }
-                self.update_title();
-                self.rebuild_files();
-                self.watch(&file);
-                self.banner.set_revealed(false);
-                if let Some(p) = &path {
-                    settings::update_quiet(|s| s.last_file = Some(p.to_string_lossy().to_string()));
-                }
-                gtk::RecentManager::default().add_item(&file.uri());
-                if self.mode.get().shows_preview() {
-                    self.render_now();
-                }
-            }
+            },
             Err(e) => {
-                let name = file.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default();
-                self.toast(&format!("Couldn't open {name}: {}", e.message()));
+                self.toast(&format!("Couldn't open {}: {}", name(), e.message()));
+                None
             }
         }
+    }
+
+    async fn load(self: &Rc<Self>, tab: &Rc<Tab>, file: gio::File, keep_cursor: bool) {
+        if let Some(text) = self.read(&file).await {
+            self.fill(tab, file, &text, keep_cursor);
+        }
+    }
+
+    fn fill(self: &Rc<Self>, tab: &Rc<Tab>, file: gio::File, text: &str, keep_cursor: bool) {
+        let ed = &tab.editor;
+        let cursor = ed.buffer.cursor_position();
+        let scroll = ed.scroller.vadjustment().value();
+        // Before the text, so that its pictures are looked for in the right place.
+        self.set_file(tab, &file);
+        ed.load_text(text);
+        if keep_cursor {
+            let it = ed.buffer.iter_at_offset(cursor);
+            ed.buffer.place_cursor(&it);
+            let adj = ed.scroller.vadjustment();
+            glib::idle_add_local_once(move || adj.set_value(scroll));
+        }
+        self.update_title(tab);
+        if self.is_current(tab) && self.mode.get().shows_preview() {
+            self.render_now();
+        }
+    }
+
+    /// `tab` is now the document in `file`.
+    fn set_file(self: &Rc<Self>, tab: &Rc<Tab>, file: &gio::File) {
+        *tab.file.borrow_mut() = Some(file.clone());
+        tab.welcome.set(false);
+        tab.conflict.set(false);
+        tab.editor.set_base_dir(tab.base_dir());
+        watch(tab, file);
+        self.update_title(tab);
+        if self.is_current(tab) {
+            self.banner.set_revealed(false);
+            self.preview.set_base_dir(tab.base_dir().as_deref());
+            self.rebuild_files();
+        }
+        self.remember_session();
+        gtk::RecentManager::default().add_item(&file.uri());
     }
 
     async fn open_dialog(self: &Rc<Self>) {
@@ -1162,22 +1525,12 @@ impl Window {
             dialog.set_initial_folder(Some(&gio::File::for_path(dir)));
         }
         if let Ok(file) = dialog.open_future(Some(&self.win)).await {
-            if self.is_pristine() || self.file.borrow().as_ref().map(|f| f.equal(&file)).unwrap_or(false) {
-                self.load(file, false).await;
-            } else {
-                // Keep this document; open the other one beside it.
-                let app = self.win.application().and_downcast::<adw::Application>();
-                if let Some(app) = app {
-                    let w = Window::new(&app);
-                    w.win.present();
-                    w.load(file, false).await;
-                }
-            }
+            self.open_file(file).await;
         }
     }
 
-    fn suggested_name(&self) -> String {
-        let doc = self.editor.doc();
+    fn suggested_name(tab: &Tab) -> String {
+        let doc = tab.editor.doc();
         let base = doc
             .headings
             .first()
@@ -1192,55 +1545,72 @@ impl Window {
         format!("{}.md", if clean.is_empty() { "Untitled".into() } else { clean })
     }
 
-    pub async fn save(self: &Rc<Self>) -> bool {
-        let file = self.file.borrow().clone();
-        match file {
-            Some(f) => self.write_to(&f).await,
-            None => self.save_as().await,
+    async fn save(self: &Rc<Self>, tab: &Rc<Tab>) -> bool {
+        match tab.file() {
+            Some(f) => self.write_to(tab, &f).await,
+            None => self.save_as(tab).await,
         }
     }
 
-    async fn save_as(self: &Rc<Self>) -> bool {
+    async fn save_as(self: &Rc<Self>, tab: &Rc<Tab>) -> bool {
         let dialog = gtk::FileDialog::builder()
             .title("Save As")
             .modal(true)
-            .initial_name(self.suggested_name())
+            .initial_name(Window::suggested_name(tab))
             .build();
-        let folder = self.base_dir().or_else(|| glib::user_special_dir(glib::UserDirectory::Documents));
+        let folder = tab
+            .base_dir()
+            .or_else(|| self.all_tabs().iter().find_map(|t| t.base_dir()))
+            .or_else(|| glib::user_special_dir(glib::UserDirectory::Documents));
         if let Some(dir) = folder {
             dialog.set_initial_folder(Some(&gio::File::for_path(dir)));
         }
         let Ok(file) = dialog.save_future(Some(&self.win)).await else { return false };
-        if self.write_to(&file).await {
-            *self.file.borrow_mut() = Some(file.clone());
-            self.welcome.set(false);
-            let dir = file.path().and_then(|p| p.parent().map(Path::to_path_buf));
-            self.editor.set_base_dir(dir.clone());
-            self.preview.set_base_dir(dir.as_deref());
-            self.update_title();
-            self.rebuild_files();
-            self.watch(&file);
-            if let Some(p) = file.path() {
-                settings::update_quiet(|s| s.last_file = Some(p.to_string_lossy().to_string()));
+        self.save_to(tab, &file).await
+    }
+
+    /// Saves as `file` from now on.
+    async fn save_to(self: &Rc<Self>, tab: &Rc<Tab>, file: &gio::File) -> bool {
+        if !self.write_to(tab, file).await {
+            return false;
+        }
+        self.set_file(tab, file);
+        if self.is_current(tab) && self.mode.get().shows_preview() {
+            self.render_now();
+        }
+        true
+    }
+
+    /// Vim's `:w` and `:w name`.
+    async fn save_named(self: &Rc<Self>, tab: &Rc<Tab>, name: Option<String>) {
+        match name.filter(|n| !n.is_empty()) {
+            Some(n) => {
+                let base = tab.base_dir().unwrap_or_else(glib::home_dir);
+                self.save_to(tab, &gio::File::for_path(base.join(n))).await;
             }
-            gtk::RecentManager::default().add_item(&file.uri());
-            true
-        } else {
-            false
+            None => {
+                self.save(tab).await;
+            }
         }
     }
 
-    async fn write_to(self: &Rc<Self>, file: &gio::File) -> bool {
-        let text = self.editor.text();
-        self.ignore_disk_until.set(now_ms() + 1500);
+    async fn write_to(self: &Rc<Self>, tab: &Rc<Tab>, file: &gio::File) -> bool {
+        let text = tab.editor.text();
+        tab.ignore_disk_until.set(now_ms() + 1500);
         let res = file
-            .replace_contents_future(text.into_bytes(), None, false, gio::FileCreateFlags::NONE)
+            .replace_contents_future(text.clone().into_bytes(), None, false, gio::FileCreateFlags::NONE)
             .await;
-        self.ignore_disk_until.set(now_ms() + 800);
+        tab.ignore_disk_until.set(now_ms() + 800);
         match res {
             Ok(_) => {
-                self.editor.buffer.set_modified(false);
-                self.banner.set_revealed(false);
+                // What was typed while it was being written isn't saved yet.
+                if tab.editor.text() == text {
+                    tab.editor.buffer.set_modified(false);
+                }
+                tab.conflict.set(false);
+                if self.is_current(tab) {
+                    self.banner.set_revealed(false);
+                }
                 true
             }
             Err((_, e)) => {
@@ -1250,63 +1620,13 @@ impl Window {
         }
     }
 
-    fn schedule_autosave(self: &Rc<Self>) {
-        if !settings::get().autosave || self.file.borrow().is_none() {
-            return;
-        }
-        if let Some(id) = self.autosave_timer.borrow_mut().take() {
-            id.remove();
-        }
-        let weak = Rc::downgrade(self);
-        let id = glib::timeout_add_local_once(Duration::from_millis(1500), move || {
-            if let Some(w) = weak.upgrade() {
-                w.autosave_timer.borrow_mut().take();
-                if w.editor.buffer.is_modified() {
-                    glib::spawn_future_local(async move {
-                        w.save().await;
-                    });
-                }
-            }
-        });
-        *self.autosave_timer.borrow_mut() = Some(id);
-    }
-
-    fn watch(self: &Rc<Self>, file: &gio::File) {
-        *self.monitor.borrow_mut() = None;
-        let Ok(mon) = file.monitor_file(gio::FileMonitorFlags::WATCH_MOVES, None::<&gio::Cancellable>) else { return };
-        mon.connect_changed(clone!(
-            #[weak(rename_to = w)]
-            self,
-            move |_, _, _, event| {
-                if !matches!(event, gio::FileMonitorEvent::ChangesDoneHint | gio::FileMonitorEvent::Created) {
-                    return;
-                }
-                if now_ms() < w.ignore_disk_until.get() {
-                    return;
-                }
-                let Some(f) = w.file.borrow().clone() else { return };
-                if w.editor.buffer.is_modified() {
-                    w.banner.set_revealed(true);
-                } else {
-                    let w2 = w.clone();
-                    glib::spawn_future_local(async move {
-                        w2.load(f, true).await;
-                    });
-                }
-            }
-        ));
-        *self.monitor.borrow_mut() = Some(mon);
-    }
-
     /// Ask what to do with unsaved changes. `true` means go ahead.
-    async fn confirm_discard(self: &Rc<Self>) -> bool {
-        let name = self
-            .file
-            .borrow()
-            .as_ref()
-            .and_then(|f| f.basename())
-            .map(|b| b.to_string_lossy().to_string())
-            .unwrap_or_else(|| if self.welcome.get() { "Welcome".into() } else { "Untitled".into() });
+    async fn confirm_discard(self: &Rc<Self>, tab: &Rc<Tab>) -> bool {
+        // Its turn to be saved would have come in a moment.
+        if settings::get().autosave && tab.file().is_some() && !tab.conflict.get() && self.save(tab).await {
+            return true;
+        }
+        let name = tab.name();
         let dialog = adw::AlertDialog::new(
             Some("Save changes?"),
             Some(&format!("“{name}” has changes you haven't saved. If you close it now, they're lost.")),
@@ -1318,9 +1638,9 @@ impl Window {
         dialog.set_close_response("cancel");
         let response = dialog.choose_future(Some(&self.win)).await;
         match response.as_str() {
-            "save" => self.save().await,
+            "save" => self.save(tab).await,
             "discard" => {
-                self.editor.buffer.set_modified(false);
+                tab.editor.buffer.set_modified(false);
                 true
             }
             _ => false,
@@ -1332,7 +1652,8 @@ impl Window {
     /// Files dropped at `x`, `y` of the window.
     fn dropped(self: &Rc<Self>, files: Vec<gio::File>, x: f64, y: f64) -> bool {
         let pictures: Vec<PathBuf> = files.iter().filter_map(|f| f.path()).filter(|p| images::is_image(p)).collect();
-        let view = &self.editor.view;
+        let Some(tab) = self.tab() else { return false };
+        let view = &tab.editor.view;
         let at = self
             .win
             .compute_point(view, &gtk::graphene::Point::new(x as f32, y as f32))
@@ -1349,28 +1670,33 @@ impl Window {
                 })
             });
         if !pictures.is_empty() {
-            self.add_images(at, move |dir| {
+            self.add_images(&tab, at, move |dir| {
                 let links: std::io::Result<Vec<String>> = pictures.iter().map(|p| images::add_file(dir, p)).collect();
                 links.map(|l| l.join("\n"))
             });
             return true;
         }
-        let Some(file) = files.into_iter().next() else { return false };
+        let Some(file) = files.first() else { return false };
         if file.path().is_none() {
             // A link dragged from a browser: its address, as text.
-            let mark = self.mark(at);
-            self.editor.insert_at_mark(&mark, &file.uri());
-            self.editor.buffer.delete_mark(&mark);
+            let mark = mark(&tab, at);
+            tab.editor.insert_at_mark(&mark, &file.uri());
+            tab.editor.buffer.delete_mark(&mark);
             return true;
         }
         let w = self.clone();
-        glib::spawn_future_local(async move { w.open_file(file).await });
+        glib::spawn_future_local(async move {
+            for file in files {
+                w.open_file(file).await;
+            }
+        });
         true
     }
 
     /// Pastes the clipboard if it holds pictures. `false`: it is for GTK to
     /// paste as text.
-    fn paste_image(self: &Rc<Self>) -> bool {
+    fn paste_image(self: &Rc<Self>, tab: &Rc<Tab>) -> bool {
+        let tab = tab.clone();
         let clipboard = self.win.clipboard();
         let formats = clipboard.formats().union_deserialize_types();
         if formats.contains_type(gdk::FileList::static_type()) {
@@ -1382,12 +1708,12 @@ impl Window {
                 let files = read.ok().and_then(|v| v.get::<gdk::FileList>().ok()).map(|l| l.files()).unwrap_or_default();
                 let paths: Vec<PathBuf> = files.iter().filter_map(|f| f.path()).collect();
                 if !paths.is_empty() && paths.len() == files.len() && paths.iter().all(|p| images::is_image(p)) {
-                    w.add_images(None, move |dir| {
+                    w.add_images(&tab, None, move |dir| {
                         let links: std::io::Result<Vec<String>> = paths.iter().map(|p| images::add_file(dir, p)).collect();
                         links.map(|l| l.join("\n"))
                     });
                 } else {
-                    w.editor.buffer.paste_clipboard(&clipboard, None, true);
+                    tab.editor.buffer.paste_clipboard(&clipboard, None, true);
                 }
             });
             return true;
@@ -1404,7 +1730,7 @@ impl Window {
                         .and_then(|t| t.format("%Y-%m-%d-%H%M%S"))
                         .map(|t| format!("{t}.png"))
                         .unwrap_or_else(|_| "image.png".into());
-                    w.add_images(None, move |dir| images::add_bytes(dir, &name, &texture.save_to_png_bytes()));
+                    w.add_images(&tab, None, move |dir| images::add_bytes(dir, &name, &texture.save_to_png_bytes()));
                 }
                 Ok(None) => {}
                 Err(e) => w.toast(&format!("Couldn't paste the image: {}", e.message())),
@@ -1413,35 +1739,29 @@ impl Window {
         true
     }
 
-    /// A mark at `at`, or at the cursor.
-    fn mark(&self, at: Option<gtk::TextIter>) -> gtk::TextMark {
-        let buf = &self.editor.buffer;
-        let at = at.unwrap_or_else(|| buf.iter_at_mark(&buf.get_insert()));
-        buf.create_mark(None, &at, false)
-    }
-
     /// Runs `store` with the note's folder, off the main thread, and puts the
     /// Markdown it returns at `at` (if `None`, over the selection or at the
     /// cursor). A note without a folder is saved first.
     fn add_images(
         self: &Rc<Self>,
+        tab: &Rc<Tab>,
         at: Option<gtk::TextIter>,
         store: impl FnOnce(&Path) -> std::io::Result<String> + Send + 'static,
     ) {
         let replace = at.is_none();
-        let mark = self.mark(at);
-        let w = self.clone();
+        let mark = mark(tab, at);
+        let (w, tab) = (self.clone(), tab.clone());
         glib::spawn_future_local(async move {
-            if w.base_dir().is_some() || w.save_for_images().await {
-                if let Some(dir) = w.base_dir() {
+            if tab.base_dir().is_some() || w.save_for_images(&tab).await {
+                if let Some(dir) = tab.base_dir() {
                     match gio::spawn_blocking(move || store(&dir)).await {
                         Ok(Ok(text)) => {
-                            let buf = &w.editor.buffer;
+                            let buf = &tab.editor.buffer;
                             buf.begin_user_action();
                             if replace {
                                 buf.delete_selection(true, true);
                             }
-                            w.editor.insert_at_mark(&mark, &text);
+                            tab.editor.insert_at_mark(&mark, &text);
                             buf.end_user_action();
                         }
                         Ok(Err(e)) => w.toast(&format!("Couldn't add the image: {e}")),
@@ -1449,11 +1769,11 @@ impl Window {
                     }
                 }
             }
-            w.editor.buffer.delete_mark(&mark);
+            tab.editor.buffer.delete_mark(&mark);
         });
     }
 
-    async fn save_for_images(self: &Rc<Self>) -> bool {
+    async fn save_for_images(self: &Rc<Self>, tab: &Rc<Tab>) -> bool {
         let dialog = adw::AlertDialog::new(
             Some("Save the note first?"),
             Some("CrowMD keeps images in an “assets” folder next to the note, so the note needs a place."),
@@ -1462,17 +1782,18 @@ impl Window {
         dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("save"));
         dialog.set_close_response("cancel");
-        dialog.choose_future(Some(&self.win)).await == "save" && self.save_as().await
+        dialog.choose_future(Some(&self.win)).await == "save" && self.save_as(tab).await
     }
 
     fn open_link(self: &Rc<Self>, url: &str) {
         let target = if url.starts_with('#') {
             if self.mode.get().shows_preview() {
                 let slug = url.trim_start_matches('#');
-                let doc = self.editor.doc();
+                let Some(tab) = self.tab() else { return };
+                let doc = tab.editor.doc();
                 if let Some(h) = doc.headings.iter().find(|h| slugify(&h.text) == slug) {
                     self.preview.scroll_to_line(h.line as f64);
-                    self.editor.goto_line(h.line);
+                    tab.editor.goto_line(h.line);
                 }
             }
             return;
@@ -1510,6 +1831,177 @@ impl Window {
             s.sidebar = sidebar;
         });
     }
+}
+
+/// Connects a document to the window it is in, whichever that is at the time.
+fn wire_tab(tab: &Rc<Tab>) {
+    let ed = &tab.editor;
+    // Calls back with the window and the tab while the tab is on show.
+    fn shown(tab: &Rc<Tab>) -> Option<Rc<Window>> {
+        window_of(tab).filter(|w| w.is_current(tab))
+    }
+    ed.connect_analyzed(clone!(
+        #[weak]
+        tab,
+        move |doc| {
+            if let Some(w) = shown(&tab) {
+                w.analyzed(doc);
+            }
+        }
+    ));
+    ed.connect_cursor(clone!(
+        #[weak]
+        tab,
+        move |pos| {
+            tab.pos.set(pos);
+            if let Some(w) = shown(&tab) {
+                w.show_position(pos);
+            }
+        }
+    ));
+    ed.connect_vim(clone!(
+        #[weak]
+        tab,
+        move |(mode, keys)| {
+            *tab.vim.borrow_mut() = (mode, keys.clone());
+            if let Some(w) = shown(&tab) {
+                w.show_vim(mode, &keys);
+            }
+        }
+    ));
+    ed.connect_vim_ask(clone!(
+        #[weak]
+        tab,
+        move |ask| {
+            if let Some(w) = window_of(&tab) {
+                w.vim_ask(&tab, ask);
+            }
+        }
+    ));
+    ed.connect_link(clone!(
+        #[weak]
+        tab,
+        move |url| {
+            if let Some(w) = window_of(&tab) {
+                w.open_link(&url);
+            }
+        }
+    ));
+    ed.buffer.connect_modified_changed(clone!(
+        #[weak]
+        tab,
+        move |_| {
+            if let Some(w) = window_of(&tab) {
+                w.update_title(&tab);
+            }
+        }
+    ));
+    ed.buffer.connect_changed(clone!(
+        #[weak]
+        tab,
+        move |_| schedule_autosave(&tab)
+    ));
+    ed.view.connect_paste_clipboard(clone!(
+        #[weak]
+        tab,
+        move |view| {
+            if window_of(&tab).is_some_and(|w| w.paste_image(&tab)) {
+                view.stop_signal_emission_by_name("paste-clipboard");
+            }
+        }
+    ));
+    ed.scroller.vadjustment().connect_value_changed(clone!(
+        #[weak]
+        tab,
+        move |_| {
+            let Some(w) = shown(&tab) else { return };
+            if w.mode.get() != Mode::Split || !settings::get().sync_scroll || now_ms() < w.guard_editor.get() {
+                return;
+            }
+            w.guard_preview.set(now_ms() + 160);
+            let line = tab.editor.top_line();
+            tab.preview_line.set(line);
+            w.preview.scroll_to_line(line);
+        }
+    ));
+    tab.search.connect_occurrences_count_notify(clone!(
+        #[weak]
+        tab,
+        move |_| {
+            if let Some(w) = shown(&tab) {
+                w.update_search_count();
+            }
+        }
+    ));
+}
+
+/// Goes to the tab that has `file`, in any window.
+fn show_if_open(file: &gio::File) -> bool {
+    for w in all() {
+        if let Some(tab) = w.all_tabs().into_iter().find(|t| t.has_file(file)) {
+            w.select(&tab);
+            w.win.present();
+            return true;
+        }
+    }
+    false
+}
+
+/// A mark at `at`, or at the cursor.
+fn mark(tab: &Tab, at: Option<gtk::TextIter>) -> gtk::TextMark {
+    let buf = &tab.editor.buffer;
+    let at = at.unwrap_or_else(|| buf.iter_at_mark(&buf.get_insert()));
+    buf.create_mark(None, &at, false)
+}
+
+fn schedule_autosave(tab: &Rc<Tab>) {
+    if !settings::get().autosave || tab.file.borrow().is_none() {
+        return;
+    }
+    if let Some(id) = tab.autosave_timer.borrow_mut().take() {
+        id.remove();
+    }
+    let weak = Rc::downgrade(tab);
+    let id = glib::timeout_add_local_once(Duration::from_millis(1500), move || {
+        let Some(tab) = weak.upgrade() else { return };
+        tab.autosave_timer.borrow_mut().take();
+        if let Some(w) = window_of(&tab).filter(|_| tab.is_modified()) {
+            glib::spawn_future_local(async move {
+                w.save(&tab).await;
+            });
+        }
+    });
+    *tab.autosave_timer.borrow_mut() = Some(id);
+}
+
+/// Notices when another program changes the file.
+fn watch(tab: &Rc<Tab>, file: &gio::File) {
+    *tab.monitor.borrow_mut() = None;
+    let Ok(mon) = file.monitor_file(gio::FileMonitorFlags::WATCH_MOVES, None::<&gio::Cancellable>) else { return };
+    mon.connect_changed(clone!(
+        #[weak]
+        tab,
+        move |_, _, _, event| {
+            if !matches!(event, gio::FileMonitorEvent::ChangesDoneHint | gio::FileMonitorEvent::Created) {
+                return;
+            }
+            if now_ms() < tab.ignore_disk_until.get() {
+                return;
+            }
+            let (Some(w), Some(f)) = (window_of(&tab), tab.file()) else { return };
+            if tab.is_modified() {
+                tab.conflict.set(true);
+                if w.is_current(&tab) {
+                    w.banner.set_revealed(true);
+                }
+            } else {
+                glib::spawn_future_local(async move {
+                    w.load(&tab, f, true).await;
+                });
+            }
+        }
+    ));
+    *tab.monitor.borrow_mut() = Some(mon);
 }
 
 fn slugify(s: &str) -> String {

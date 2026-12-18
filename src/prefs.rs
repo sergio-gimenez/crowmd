@@ -250,12 +250,16 @@ pub fn shortcuts(parent: &impl IsA<gtk::Widget>) {
         (
             "Files",
             &[
+                ("New tab", "<Control>t"),
                 ("New window", "<Control>n"),
                 ("Open", "<Control>o"),
                 ("Save", "<Control>s"),
                 ("Save as", "<Control><Shift>s"),
                 ("Print or export PDF", "<Control>p"),
-                ("Close window", "<Control>w"),
+                ("Next tab", "<Control>Tab"),
+                ("Previous tab", "<Control><Shift>Tab"),
+                ("Close tab", "<Control>w"),
+                ("Close window", "<Control><Shift>w"),
             ],
         ),
         (

@@ -29,6 +29,8 @@ pub struct Settings {
     pub width: i32,
     pub height: i32,
     pub maximized: bool,
+    /// The files in the tabs, and the one on show, to reopen them.
+    pub open_files: Vec<String>,
     pub last_file: Option<String>,
     pub welcomed: bool,
 }
@@ -54,6 +56,7 @@ impl Default for Settings {
             width: 1180,
             height: 780,
             maximized: false,
+            open_files: Vec::new(),
             last_file: None,
             welcomed: false,
         }

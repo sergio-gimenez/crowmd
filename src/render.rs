@@ -37,7 +37,7 @@ pub struct Renderer {
     maths: RefCell<HashMap<u64, Option<Rc<MathShape>>>>,
     diagrams: RefCell<HashMap<u64, Option<Rc<Rendered>>>>,
     theme: RefCell<String>,
-    on_done: RefCell<Vec<Box<dyn Fn()>>>,
+    on_done: RefCell<Vec<Box<dyn Fn() -> bool>>>,
 }
 
 const WIDTH: i32 = 760;
@@ -130,7 +130,8 @@ impl Renderer {
         r
     }
 
-    pub fn connect_done(&self, f: impl Fn() + 'static) {
+    /// `f` runs after each batch, until it returns `false`.
+    pub fn connect_done(&self, f: impl Fn() -> bool + 'static) {
         self.on_done.borrow_mut().push(Box::new(f));
     }
 
@@ -177,9 +178,7 @@ impl Renderer {
 
     fn done(self: &Rc<Self>) {
         self.busy.set(false);
-        for cb in self.on_done.borrow().iter() {
-            cb();
-        }
+        self.on_done.borrow_mut().retain(|cb| cb());
         self.pump();
     }
 

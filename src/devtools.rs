@@ -37,10 +37,13 @@ fn run(steps: Vec<String>, app: adw::Application) {
         return;
     }
     let step = steps.remove(0);
-    eprintln!("script: {step} (windows: {})", window::all().len());
+    if !step.starts_with("wait") {
+        eprintln!("script: {step} (windows: {})", window::all().len());
+    }
     let (cmd, arg) = step.split_once(' ').map(|(a, b)| (a, b.trim())).unwrap_or((step.as_str(), ""));
     let mut delay = 30u64;
     let w = window::all().into_iter().next();
+    let tab = w.as_ref().and_then(|w| w.tab());
     match cmd {
         "sleep" => delay = arg.parse().unwrap_or(500),
         "shot" => shot(arg),
@@ -58,16 +61,16 @@ fn run(steps: Vec<String>, app: adw::Application) {
             }
         }
         "type" => {
-            if let Some(w) = &w {
+            if let Some(tab) = &tab {
                 let text = arg.replace("\\n", "\n");
-                w.editor.buffer.insert_at_cursor(&text);
+                tab.editor.buffer.insert_at_cursor(&text);
             }
         }
         "pos" => {
-            if let Some(w) = &w {
-                let buf = &w.editor.buffer;
+            if let Some(tab) = &tab {
+                let buf = &tab.editor.buffer;
                 let it = buf.iter_at_mark(&buf.get_insert());
-                let (caret, _) = w.editor.view.cursor_locations(Some(&it));
+                let (caret, _) = tab.editor.view.cursor_locations(Some(&it));
                 eprintln!("pos {arg}: line={} col={} y={}", it.line(), it.line_offset(), caret.y());
             }
         }
@@ -78,11 +81,11 @@ fn run(steps: Vec<String>, app: adw::Application) {
             let _ = std::process::Command::new("sh").arg("-c").arg(arg).spawn();
         }
         "trace" => {
-            if let Some(w) = &w {
-                let adj = w.editor.scroller.vadjustment();
+            if let Some(tab) = &tab {
+                let adj = tab.editor.scroller.vadjustment();
                 let start = std::time::Instant::now();
                 let until = arg.parse::<u64>().unwrap_or(500);
-                w.editor.scroller.add_tick_callback(move |_, _| {
+                tab.editor.scroller.add_tick_callback(move |_, _| {
                     let t = start.elapsed().as_millis() as u64;
                     eprintln!("trace {t:4} ms  y={:.1}", adj.value());
                     if t < until { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
@@ -90,8 +93,8 @@ fn run(steps: Vec<String>, app: adw::Application) {
             }
         }
         "erase" => {
-            if let Some(w) = &w {
-                let buf = &w.editor.buffer;
+            if let Some(tab) = &tab {
+                let buf = &tab.editor.buffer;
                 let mut end = buf.iter_at_mark(&buf.get_insert());
                 let mut start = end;
                 start.backward_chars(arg.parse().unwrap_or(1));
@@ -99,21 +102,21 @@ fn run(steps: Vec<String>, app: adw::Application) {
             }
         }
         "verify" => {
-            if let Some(w) = &w {
-                match w.editor.verify_retag() {
+            if let Some(tab) = &tab {
+                match tab.editor.verify_retag() {
                     Ok(()) => eprintln!("verify: ok"),
                     Err(e) => eprintln!("verify: MISMATCH {e}"),
                 }
             }
         }
         "goto" => {
-            if let Some(w) = &w {
-                w.editor.goto_line(arg.parse().unwrap_or(0));
+            if let Some(tab) = &tab {
+                tab.editor.goto_line(arg.parse().unwrap_or(0));
             }
         }
         "scroll" => {
-            if let Some(w) = &w {
-                w.editor.scroll_to_line(arg.parse().unwrap_or(0.0));
+            if let Some(tab) = &tab {
+                tab.editor.scroll_to_line(arg.parse().unwrap_or(0.0));
             }
         }
         "open" => {
@@ -131,6 +134,49 @@ fn run(steps: Vec<String>, app: adw::Application) {
                 });
             }
         }
+        "tabs" => {
+            for (i, w) in window::all().iter().enumerate() {
+                let current = w.tab();
+                for t in w.all_tabs() {
+                    let on = current.as_ref().is_some_and(|c| std::rc::Rc::ptr_eq(c, &t));
+                    let dirty = if t.is_modified() { " modified" } else { "" };
+                    let (line, col) = t.pos.get();
+                    eprintln!("tabs {arg}: window {i} {}{}{dirty} at {line}:{col}", if on { "> " } else { "  " }, t.name());
+                }
+            }
+        }
+        "detach" => {
+            if let Some(w) = &w {
+                w.detach();
+            }
+        }
+        "attach" => {
+            if let [first, .., last] = window::all().as_slice() {
+                first.attach_from(last);
+            }
+        }
+        "find" => {
+            if let Some(w) = &w {
+                w.find_text(arg);
+            }
+        }
+        // Until that many tabs are open, in all windows, or until the document
+        // of that name is on show; gives up after 10 s.
+        "wait" => {
+            let (want, tries) = arg.split_once(' ').unwrap_or((arg, "0"));
+            let tries: u32 = tries.parse().unwrap_or(0);
+            let open: usize = window::all().iter().map(|w| w.all_tabs().len()).sum();
+            let there = match want.parse::<usize>() {
+                Ok(n) => open == n,
+                Err(_) => tab.as_ref().is_some_and(|t| t.name() == want),
+            };
+            if !there && tries < 200 {
+                steps.insert(0, format!("wait {want} {}", tries + 1));
+                delay = 50;
+            } else if !there {
+                eprintln!("wait: gave up on {want} ({open} tabs)");
+            }
+        }
         "palette" => settings::update(|s| s.palette = arg.to_string()),
         "style" => settings::update(|s| s.style = arg.to_string()),
         "vim" => settings::update(|s| s.vim = arg == "on"),
@@ -140,8 +186,8 @@ fn run(steps: Vec<String>, app: adw::Application) {
             }
         }
         "quit" => {
-            if let Some(w) = &w {
-                w.editor.buffer.set_modified(false);
+            for tab in window::all().iter().flat_map(|w| w.all_tabs()) {
+                tab.editor.buffer.set_modified(false);
             }
             app.quit();
             return;

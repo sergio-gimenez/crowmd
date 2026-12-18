@@ -183,6 +183,8 @@ impl Preview {
         match msg.get("t").and_then(|t| t.as_str()) {
             Some("ready") => {
                 self.ready.set(true);
+                // The folder may have changed while the page was loading.
+                self.push_base();
                 if let Some(t) = self.pending_theme.borrow_mut().take() {
                     self.js(&format!("crowmd.setTheme({t})"));
                 }
@@ -282,11 +284,15 @@ impl Preview {
         if *self.base.borrow() == url {
             return;
         }
-        *self.base.borrow_mut() = url.clone();
+        *self.base.borrow_mut() = url;
         if self.ready.get() {
-            let json = serde_json::to_string(&url).unwrap_or_default();
-            self.js(&format!("crowmd.setBase({json})"));
+            self.push_base();
         }
+    }
+
+    fn push_base(&self) {
+        let json = serde_json::to_string(&*self.base.borrow()).unwrap_or_default();
+        self.js(&format!("crowmd.setBase({json})"));
     }
 
     /// 0-based, fractional source line.

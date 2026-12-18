@@ -6,13 +6,23 @@
 
 | Keys | Action |
 | --- | --- |
+| ++ctrl+t++ | New tab |
 | ++ctrl+n++ | New window |
 | ++ctrl+o++ | Open a file |
 | ++ctrl+s++ | Save |
 | ++ctrl+shift+s++ | Save as |
 | ++ctrl+p++ | Print, or save as PDF |
-| ++ctrl+w++ | Close the window |
+| ++ctrl+w++ | Close the tab, and the window with the last one |
+| ++ctrl+shift+w++ | Close the window |
 | ++ctrl+q++ | Quit |
+
+## Tabs
+
+| Keys | Action |
+| --- | --- |
+| ++ctrl+tab++ / ++ctrl+shift+tab++ | Next or previous tab |
+| ++alt+1++ to ++alt+9++ | Go to that tab |
+| ++ctrl+shift+page-up++ / ++ctrl+shift+page-down++ | Move the tab left or right |
 
 ## Views
 
@@ -52,7 +62,9 @@ Bold, italic and code work on the selection, or on the word at the cursor. Press
 | ++ctrl++ and click a link | Open it |
 | Double-click the page in Split | Go to that line in the source |
 | Drop an image on the window | [Add it to the note](write.md#images) |
-| Drop another file on the window | Open it |
+| Drop another file on the window | Open it in a tab |
+| Drag a tab out of the bar | Move it to a window of its own |
+| Middle-click a tab | Close it |
 
 ## App
 

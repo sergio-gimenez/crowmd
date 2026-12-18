@@ -12,6 +12,7 @@ mod preview;
 mod render;
 mod vector;
 mod settings;
+mod tab;
 mod theme;
 mod view;
 mod window;
@@ -93,8 +94,7 @@ fn add_app_actions(app: &adw::Application) {
         }
     });
     action("welcome", |app| {
-        let target = window::all().into_iter().find(|w| w.is_pristine());
-        let w = target.unwrap_or_else(|| new_window(app));
+        let w = window::active(app).unwrap_or_else(|| new_window(app));
         w.show_welcome();
         w.win.present();
     });
@@ -124,6 +124,7 @@ fn add_app_actions(app: &adw::Application) {
 
     let accels: &[(&str, &[&str])] = &[
         ("app.new-window", &["<Control>n"]),
+        ("win.new-tab", &["<Control>t"]),
         ("app.quit", &["<Control>q"]),
         ("app.preferences", &["<Control>comma"]),
         ("app.shortcuts", &["<Control>question"]),
@@ -132,6 +133,7 @@ fn add_app_actions(app: &adw::Application) {
         ("win.save-as", &["<Control><Shift>s"]),
         ("win.print", &["<Control>p"]),
         ("win.close", &["<Control>w"]),
+        ("win.close-window", &["<Control><Shift>w"]),
         ("win.find", &["<Control>f"]),
         ("win.replace", &["<Control>h"]),
         ("win.toggle-sidebar", &["F9"]),
@@ -198,24 +200,22 @@ fn main() -> glib::ExitCode {
         if !s.welcomed {
             w.show_welcome();
             settings::update_quiet(|s| s.welcomed = true);
-        } else if let Some(path) = s.last_file.filter(|p| std::path::Path::new(p).is_file()) {
-            let file = gio::File::for_path(path);
+        } else {
             glib::spawn_future_local(async move {
-                w.open_file(file).await;
+                w.restore_session(s.open_files, s.last_file).await;
             });
         }
     });
 
     app.connect_open(|app, files, _| {
-        for file in files {
-            let target = window::all().into_iter().find(|w| w.is_pristine());
-            let w = target.unwrap_or_else(|| new_window(app));
-            w.win.present();
-            let file = file.clone();
-            glib::spawn_future_local(async move {
+        let w = window::active(app).unwrap_or_else(|| new_window(app));
+        w.win.present();
+        let files = files.to_vec();
+        glib::spawn_future_local(async move {
+            for file in files {
                 w.open_file(file).await;
-            });
-        }
+            }
+        });
     });
 
     app.run()

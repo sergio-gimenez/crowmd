@@ -39,6 +39,7 @@ while you write, and math and diagrams are drawn in place.
 - **Diagrams in place.** A fenced `mermaid` block becomes a diagram in the colors of your scheme, in the editor and in the preview.
 - **Four views.** Write, Source, Split and Preview (<kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>4</kbd>). In Split the panes scroll together, and a double-click on the page finds its line.
 - **Six color schemes.** Adwaita, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized, each in light and dark. They color the window, the code and the diagrams.
+- **Tabs.** Each file has its own, and they come back the next time. Drag one out for a second window.
 - **Vim motions, if you want them.** Normal, insert, visual and replace modes; `:w` saves and `:q` closes.
 - **GitHub Markdown and more.** Tables, task lists you can tick, footnotes, alerts (`> [!NOTE]`), front matter, emoji shortcodes and images. <kbd>Ctrl</kbd>+click follows a link.
 - **Small and quick.** One 7.5 MB program (5.8 MB without diagrams) on your system's GTK and WebKitGTK, no bundled browser. As you type it restyles only the lines you changed.

@@ -65,7 +65,7 @@ On Debian, `make deb` builds the package instead, in `target/deb`.
 crowmd notes.md
 ```
 
-Or press ++ctrl+o++, drop a file on the window, or choose CrowMD under *Open With* in Files. The first time you open CrowMD it shows a short welcome guide; after that it opens your last file.
+Or press ++ctrl+o++, drop a file on the window, or choose CrowMD under *Open With* in Files. The first time you open CrowMD it shows a short welcome guide; after that it opens the files you had open.
 
 A new document has no name until you save it with ++ctrl+s++. CrowMD suggests its first heading as the file name.
 

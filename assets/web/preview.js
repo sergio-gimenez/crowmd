@@ -378,7 +378,11 @@
     setTheme,
     scrollToLine,
     setBase(url) {
-      document.querySelector("base").setAttribute("href", url);
+      const base = document.querySelector("base");
+      if (base.getAttribute("href") === url) return;
+      base.setAttribute("href", url);
+      // The same relative path is another picture now: don't keep the old one.
+      root.replaceChildren();
     },
     clear() {
       root.replaceChildren();
