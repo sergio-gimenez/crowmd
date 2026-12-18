@@ -36,6 +36,18 @@
     <mediatype>text/markdown</mediatype>
   </provides>
   <releases>
+    <release version="0.3.0" date="2026-12-18">
+      <description>
+        <p>Files open in tabs.</p>
+        <ul>
+          <li>Each file has its own tab, and the open files come back the next time</li>
+          <li>Drag a tab out for a window of its own, or onto another window</li>
+          <li>Vim: gt, gT, :e, :tabnew and :qa, and :q closes the tab</li>
+          <li>Fixes a crash when closing the window</li>
+          <li>Fixes the preview showing the picture of a note in another folder</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-16">
       <description>
         <p>Lucent is now CrowMD, with a new logo. It keeps your settings.</p>
