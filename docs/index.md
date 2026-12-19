@@ -118,3 +118,9 @@ curl -fsSL https://crowmd.sergiogimenez.com/install.sh | sh
 ```
 
 [Get started](start.md){ .md-button .md-button--primary }
+
+## Support CrowMD
+
+CrowMD is free and open source. If it is useful to you, you can buy me a coffee.
+
+[:simple-kofi: Buy me a coffee](https://ko-fi.com/sergiogimenez){ .md-button }

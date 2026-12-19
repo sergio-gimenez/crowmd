@@ -14,6 +14,7 @@
 <img alt="GTK 4" src="https://img.shields.io/badge/GTK-4.18%2B-4a6fa8?style=for-the-badge&logo=gtk&logoColor=white">
 <img alt="Rust 1.85+" src="https://img.shields.io/badge/Rust-1.85%2B-1e2b47?style=for-the-badge&logo=rust&logoColor=white">
 <img alt="Markdown" src="https://img.shields.io/badge/Markdown-WYSIWYG-0c1322?style=for-the-badge&logo=markdown&logoColor=white">
+<a href="https://ko-fi.com/sergiogimenez"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Ko--fi-buy%20me%20a%20coffee-FF6433?style=for-the-badge&logo=kofi&logoColor=white"></a>
 </p>
 
 For GNOME, with LaTeX, Mermaid and vim motions. The Markdown marks step aside<br>

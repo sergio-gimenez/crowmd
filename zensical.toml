@@ -79,6 +79,11 @@ toggle.name = "Switch to system preference"
 icon = "fontawesome/brands/github"
 link = "https://github.com/sergio-gimenez/crowmd"
 
+[[project.extra.social]]
+icon = "simple/kofi"
+name = "Buy me a coffee"
+link = "https://ko-fi.com/sergiogimenez"
+
 [project.markdown_extensions]
 abbr = {}
 admonition = {}
