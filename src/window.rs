@@ -166,6 +166,23 @@ pub struct Window {
     asking: Cell<bool>,
     /// Reopening the last session, which must not overwrite it halfway.
     restoring: Cell<bool>,
+    header: adw::HeaderBar,
+    tab_bar: adw::TabBar,
+    chip: gtk::Box,
+    /// Zen mode: full screen with nothing but the text.
+    zen: Cell<bool>,
+    /// What zen mode hid, put back on the way out.
+    before_zen: Cell<BeforeZen>,
+    zen_toast: RefCell<Option<adw::Toast>>,
+}
+
+#[derive(Clone, Copy)]
+struct BeforeZen {
+    sidebar: bool,
+    mode: Mode,
+    fullscreen: bool,
+    /// Where the split divider was, as a share of the width.
+    split_at: f64,
 }
 
 impl Window {
@@ -296,6 +313,7 @@ impl Window {
         let s2 = gio::Menu::new();
         s2.append(Some("Find and Replace"), Some("win.find"));
         s2.append(Some("Vim Motions"), Some("win.vim"));
+        s2.append(Some("Zen Mode"), Some("win.zen"));
         menu.append_section(None, &s2);
         let s3 = gio::Menu::new();
         s3.append(Some("Preferences"), Some("app.preferences"));
@@ -453,6 +471,12 @@ impl Window {
             closing: Cell::new(false),
             asking: Cell::new(false),
             restoring: Cell::new(false),
+            header,
+            tab_bar,
+            chip,
+            zen: Cell::new(false),
+            before_zen: Cell::new(BeforeZen { sidebar: false, mode: Mode::Write, fullscreen: false, split_at: 0.5 }),
+            zen_toast: RefCell::new(None),
         });
         WINDOWS.with(|ws| ws.borrow_mut().push(w.clone()));
 
@@ -815,6 +839,39 @@ impl Window {
             move |uri| w.open_link(&uri)
         ));
 
+        // Leaving full screen some other way leaves zen mode too.
+        self.win.connect_fullscreened_notify(clone!(
+            #[weak(rename_to = w)]
+            self,
+            move |win| {
+                if w.zen.get() && !win.is_fullscreen() {
+                    w.before_zen.set(BeforeZen { fullscreen: false, ..w.before_zen.get() });
+                    w.set_zen(false);
+                }
+            }
+        ));
+        // Esc leaves zen mode, unless Vim needs it or something else took it first.
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(clone!(
+            #[weak(rename_to = w)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, mods| {
+                if key == gdk::Key::Escape
+                    && !mods.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK | gdk::ModifierType::ALT_MASK)
+                    && w.zen.get()
+                    && !settings::get().vim
+                    && !w.search_bar.is_search_mode()
+                {
+                    w.set_zen(false);
+                    return glib::Propagation::Stop;
+                }
+                glib::Propagation::Proceed
+            }
+        ));
+        self.win.add_controller(keys);
+
         self.modes.connect_active_name_notify(clone!(
             #[weak(rename_to = w)]
             self,
@@ -1099,6 +1156,77 @@ impl Window {
             settings::update(|s| s.vim = on);
         });
         self.win.add_action(&vim);
+
+        let zen = gio::SimpleAction::new_stateful("zen", None, &false.to_variant());
+        let weak = Rc::downgrade(self);
+        zen.connect_activate(move |_, _| {
+            if let Some(w) = weak.upgrade() {
+                w.set_zen(!w.zen.get());
+            }
+        });
+        self.win.add_action(&zen);
+    }
+
+    // ───────────────────────── zen mode ─────────────────────────
+
+    /// Full screen with only the text: no header, tabs, sidebar or status chip.
+    fn set_zen(self: &Rc<Self>, on: bool) {
+        if self.zen.get() == on {
+            return;
+        }
+        if on {
+            self.before_zen.set(BeforeZen {
+                sidebar: self.split.shows_sidebar(),
+                mode: self.mode.get(),
+                fullscreen: self.win.is_fullscreen(),
+                split_at: match self.paned.width() {
+                    w if w > 0 => self.paned.position() as f64 / w as f64,
+                    _ => 0.5,
+                },
+            });
+        }
+        self.zen.set(on);
+        self.header.set_visible(!on);
+        self.tab_bar.set_visible(!on);
+        self.chip.set_visible(!on);
+        if let Some(a) = self.win.lookup_action("zen").and_downcast::<gio::SimpleAction>() {
+            a.set_state(&on.to_variant());
+        }
+        if on {
+            self.win.add_css_class("zen");
+            self.split.set_show_sidebar(false);
+            // Split shows two panes; zen shows one.
+            if self.mode.get() == Mode::Split {
+                self.modes.set_active_name(Some(Mode::Write.name()));
+            }
+            self.win.fullscreen();
+            let how = if settings::get().vim { "F11" } else { "F11 or Esc" };
+            let t = adw::Toast::new(&format!("Press {how} to leave zen mode"));
+            t.set_timeout(3);
+            self.toasts.add_toast(t.clone());
+            self.zen_toast.replace(Some(t));
+        } else {
+            let b = self.before_zen.get();
+            self.win.remove_css_class("zen");
+            self.split.set_show_sidebar(b.sidebar);
+            if self.mode.get() != b.mode {
+                self.modes.set_active_name(Some(b.mode.name()));
+            }
+            if !b.fullscreen {
+                self.win.unfullscreen();
+            }
+            if let Some(t) = self.zen_toast.take() {
+                t.dismiss();
+            }
+            // Put the divider back once the window and sidebar have their size again.
+            if b.mode == Mode::Split {
+                let p = self.paned.clone();
+                glib::timeout_add_local_once(Duration::from_millis(400), move || {
+                    p.set_position((p.width() as f64 * b.split_at).round() as i32);
+                });
+            }
+        }
+        self.focus_document();
     }
 
     // ───────────────────────── modes & looks ─────────────────────────
@@ -1821,14 +1949,19 @@ impl Window {
     fn remember_geometry(&self) {
         let (w, h) = (self.win.default_width(), self.win.default_height());
         let max = self.win.is_maximized();
-        let sidebar = self.split.shows_sidebar();
+        let full = self.win.is_fullscreen();
+        let zen = self.zen.get().then(|| self.before_zen.get());
+        let sidebar = zen.map_or(self.split.shows_sidebar(), |b| b.sidebar);
         settings::update_quiet(|s| {
-            if !max {
+            if !max && !full {
                 s.width = w;
                 s.height = h;
             }
             s.maximized = max;
             s.sidebar = sidebar;
+            if let Some(b) = zen {
+                s.mode = b.mode.name().into();
+            }
         });
     }
 }

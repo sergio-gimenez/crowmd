@@ -59,6 +59,10 @@ A new note has no folder yet, so CrowMD asks you to save it first.
 
 ++ctrl+f++ finds text and ++ctrl+h++ replaces it.
 
+## Zen mode
+
+++f11++ fills the screen with the text and nothing else: no header, tabs, sidebar or word count. Split turns into Write while you are there. ++f11++ or ++esc++ brings everything back as it was. With Vim motions on, ++esc++ stays with Vim, so use ++f11++.
+
 ## Tabs
 
 Each file opens in its own tab, and ++ctrl+t++ starts an empty one. The tab bar shows up with the second tab. A file that is already open isn't opened twice: CrowMD takes you to its tab.

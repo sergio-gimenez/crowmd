@@ -33,6 +33,7 @@
 | ++ctrl+3++ | Split |
 | ++ctrl+4++ | Preview |
 | ++f9++ | Outline and files |
+| ++f11++ | Zen mode |
 | ++ctrl+plus++ / ++ctrl+minus++ | Bigger or smaller text |
 | ++ctrl+0++ | Text size as it started |
 

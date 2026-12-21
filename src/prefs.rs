@@ -270,6 +270,7 @@ pub fn shortcuts(parent: &impl IsA<gtk::Widget>) {
                 ("Split", "<Control>3"),
                 ("Preview", "<Control>4"),
                 ("Outline and files", "F9"),
+                ("Zen mode", "F11"),
                 ("Bigger text", "<Control>plus"),
                 ("Smaller text", "<Control>minus"),
             ],

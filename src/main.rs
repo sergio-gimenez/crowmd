@@ -137,6 +137,7 @@ fn add_app_actions(app: &adw::Application) {
         ("win.find", &["<Control>f"]),
         ("win.replace", &["<Control>h"]),
         ("win.toggle-sidebar", &["F9"]),
+        ("win.zen", &["F11"]),
         ("win.bold", &["<Control>b"]),
         ("win.italic", &["<Control>i"]),
         ("win.code", &["<Control>e"]),
