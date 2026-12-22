@@ -1,0 +1,4 @@
+<!-- Notes stay in the folders they are in; only preferences are backed up. -->
+<full-backup-content>
+    <include domain="sharedpref" path="settings.xml" />
+</full-backup-content>
