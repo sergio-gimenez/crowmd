@@ -1,0 +1,120 @@
+/* What the preview needs besides preview.css on a touch screen. */
+
+/* In another color scheme than the page around it, a frame is not see-through. */
+:root {
+  color-scheme: normal;
+}
+
+html {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: none;
+}
+
+body {
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#Page {
+  padding-bottom: 30vh;
+}
+
+/* No hover: the language and the button are both there, off the code. */
+.code-bar {
+  position: static;
+  justify-content: space-between;
+  padding: 8px 10px 0 20px;
+}
+
+.code-bar .code-copy {
+  margin-left: auto;
+  padding: 8px 12px;
+}
+
+.code-copy,
+pre:hover .code-copy {
+  opacity: 0.75;
+}
+
+pre:hover .code-lang {
+  opacity: 0.8;
+}
+
+pre > code {
+  padding-top: 8px;
+}
+
+/* A finger needs more than the box itself. */
+li.task-list-item > input[type="checkbox"]::after,
+li.task-list-item > p > input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+section.footnotes > ol > li {
+  color: inherit;
+}
+
+.footnote-ref a,
+a.footnote-backref {
+  text-decoration: none;
+}
+
+.footnote-ref a {
+  padding: 0 0.3em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.78em;
+}
+
+@media (max-width: 640px) {
+  body.serif {
+    font-size: 18px;
+  }
+
+  #Page {
+    padding: 24px 20px 30vh;
+  }
+
+  pre > code {
+    padding-inline: 14px;
+  }
+
+  .code-bar {
+    padding-left: 14px;
+  }
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  #Page {
+    padding: 0;
+  }
+
+  .code-copy {
+    display: none;
+  }
+
+  /* Paper does not scroll sideways: diagrams shrink and long lines wrap.
+     The runtime sets the least width of a diagram on the element itself. */
+  .mermaid-block > svg {
+    min-width: 0 !important;
+  }
+
+  pre,
+  pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    break-after: avoid;
+  }
+}
