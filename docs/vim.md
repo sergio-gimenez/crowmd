@@ -43,3 +43,9 @@ As in vim, `y` and `p` stay inside CrowMD. For the system clipboard, put `"+` fi
 ## Wrapped lines
 
 A paragraph is often one long line in the file, wrapped over several on screen. The arrow keys move by what you see, one wrapped line at a time. `j` and `k` move by lines in the file, as in vim, and so do arrows with a count: ++3++ then ++down++ goes three lines of the file down.
+
+++home++ and ++end++ go to the start and end of the wrapped line too, while `0` and `$` go to the ends of the line in the file. To have ++home++ and ++end++ do the same as `0` and `$`, turn off *Home and End follow wrapped lines* in **Preferences → Editor**.
+
+## Backspace and Delete
+
+In normal mode ++backspace++ moves one character left without deleting anything, as in vim. ++delete++ deletes the character under the cursor, like `x`. In insert mode both delete as usual.

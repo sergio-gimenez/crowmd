@@ -266,6 +266,8 @@ pub struct Editor {
     renderer: RefCell<Option<Rc<Renderer>>>,
     /// Drawings arrived while the editor was out of sight.
     stale: Cell<bool>,
+    /// Home and End stop at the ends of the wrapped line on screen.
+    wrapped_ends: Cell<bool>,
     /// What the buffer's tags currently show, to diff the next pass against.
     applied: RefCell<Option<Applied>>,
     /// Characters edited since the last restyle, as (start, end).
@@ -406,6 +408,7 @@ impl Editor {
             collapses: RefCell::new(Vec::new()),
             renderer: RefCell::new(None),
             stale: Cell::new(false),
+            wrapped_ends: Cell::new(true),
             applied: RefCell::new(None),
             dirty: Cell::new(None),
             slots: RefCell::new(Slots::default()),
@@ -1124,6 +1127,7 @@ impl Editor {
         self.scroller.set_hscrollbar_policy(if s.wrap { gtk::PolicyType::Never } else { gtk::PolicyType::Automatic });
         self.view.set_tab_width(s.tab_width.max(1));
         self.view.set_indent_width(s.tab_width.max(1) as i32);
+        self.wrapped_ends.set(s.wrapped_home_end);
         self.set_vim(s.vim);
     }
 
@@ -1288,6 +1292,12 @@ impl Editor {
                 return glib::Propagation::Stop;
             }
         }
+        if let Some(stop) = self.home_end(key, state) {
+            return stop;
+        }
+        if let Some(stop) = self.vim_delete(key, state) {
+            return stop;
+        }
         let down = match key {
             gdk::Key::Down | gdk::Key::KP_Down => true,
             gdk::Key::Up | gdk::Key::KP_Up => false,
@@ -1297,25 +1307,90 @@ impl Editor {
         if state.intersects(mods) || self.view.wrap_mode() == gtk::WrapMode::None {
             return glib::Propagation::Proceed;
         }
-        let pending = match self.vim.borrow().as_ref() {
-            Some((ctx, _)) => !vim_text(ctx, "command-text").is_empty(),
-            None => return glib::Propagation::Proceed,
-        };
         let mode = self.vim_mode.get();
-        if pending || !matches!(mode, VimMode::Normal | VimMode::Insert | VimMode::Replace) {
+        if self.vim.borrow().is_none()
+            || self.vim_pending()
+            || !matches!(mode, VimMode::Normal | VimMode::Insert | VimMode::Replace)
+        {
             return glib::Propagation::Proceed;
         }
         self.view.emit_move_cursor(gtk::MovementStep::DisplayLines, if down { 1 } else { -1 }, false);
-        // Normal mode sits on a character, never past the end of a line.
         if mode == VimMode::Normal {
+            self.onto_char();
+        }
+        glib::Propagation::Stop
+    }
+
+    /// A count or an operator typed in vim, waiting for its motion.
+    fn vim_pending(&self) -> bool {
+        self.vim.borrow().as_ref().is_some_and(|(ctx, _)| !vim_text(ctx, "command-text").is_empty())
+    }
+
+    /// Normal mode sits on a character, never past the end of a line.
+    fn onto_char(&self) {
+        let it = self.buffer.iter_at_mark(&self.buffer.get_insert());
+        if it.ends_line() && !it.starts_line() {
+            let mut back = it;
+            back.backward_char();
+            self.buffer.place_cursor(&back);
+        }
+    }
+
+    /// Home and End go to the ends of the wrapped line on screen, or of the
+    /// whole paragraph, as the setting says, with or without vim.
+    fn home_end(&self, key: gdk::Key, state: gdk::ModifierType) -> Option<glib::Propagation> {
+        let forward = match key {
+            gdk::Key::End | gdk::Key::KP_End => true,
+            gdk::Key::Home | gdk::Key::KP_Home => false,
+            _ => return None,
+        };
+        // Ctrl+Home and Ctrl+End go to the ends of the document.
+        if state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK) {
+            return None;
+        }
+        let mode = self.vim_mode.get();
+        // Visual mode keeps its own selection; leave it to vim.
+        if !matches!(mode, VimMode::Off | VimMode::Normal | VimMode::Insert | VimMode::Replace) || self.vim_pending() {
+            return None;
+        }
+        let wrapped = self.wrapped_ends.get() && self.view.wrap_mode() != gtk::WrapMode::None;
+        let step = if wrapped { gtk::MovementStep::DisplayLineEnds } else { gtk::MovementStep::ParagraphEnds };
+        let extend = state.contains(gdk::ModifierType::SHIFT_MASK) && mode != VimMode::Normal;
+        self.view.emit_move_cursor(step, if forward { 1 } else { -1 }, extend);
+        if mode == VimMode::Normal && forward {
             let it = self.buffer.iter_at_mark(&self.buffer.get_insert());
-            if it.ends_line() && !it.starts_line() {
+            // The end of a wrapped row is where the next one starts: step
+            // back onto the row's last character.
+            if !it.ends_line() {
                 let mut back = it;
                 back.backward_char();
                 self.buffer.place_cursor(&back);
             }
+            self.onto_char();
         }
-        glib::Propagation::Stop
+        Some(glib::Propagation::Stop)
+    }
+
+    /// Delete in Normal mode deletes the character under the cursor, as in
+    /// vim; the emulation leaves the key alone.
+    fn vim_delete(&self, key: gdk::Key, state: gdk::ModifierType) -> Option<glib::Propagation> {
+        if !matches!(key, gdk::Key::Delete | gdk::Key::KP_Delete)
+            || self.vim_mode.get() != VimMode::Normal
+            || self.vim_pending()
+            || state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SHIFT_MASK)
+        {
+            return None;
+        }
+        let mut start = self.buffer.iter_at_mark(&self.buffer.get_insert());
+        if !start.ends_line() {
+            let mut end = start;
+            end.forward_char();
+            self.buffer.begin_user_action();
+            self.buffer.delete(&mut start, &mut end);
+            self.buffer.end_user_action();
+            self.onto_char();
+        }
+        Some(glib::Propagation::Stop)
     }
 
     pub fn set_vim(self: &Rc<Self>, on: bool) {

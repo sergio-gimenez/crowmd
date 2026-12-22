@@ -20,6 +20,9 @@ pub struct Settings {
     pub line_numbers: bool,
     pub highlight_line: bool,
     pub wrap: bool,
+    /// Home and End stop at the ends of the wrapped line on screen, not of
+    /// the whole paragraph.
+    pub wrapped_home_end: bool,
     pub sync_scroll: bool,
     pub autosave: bool,
     pub tab_width: u32,
@@ -48,6 +51,7 @@ impl Default for Settings {
             line_numbers: false,
             highlight_line: false,
             wrap: true,
+            wrapped_home_end: true,
             sync_scroll: true,
             autosave: false,
             tab_width: 4,

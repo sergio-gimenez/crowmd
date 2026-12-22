@@ -191,6 +191,12 @@ pub fn show(parent: &impl IsA<gtk::Widget>) {
         let v = r.value() as u32;
         settings::update(|s| s.tab_width = v);
     });
+    keys.add(&switch_row(
+        "Home and End follow wrapped lines",
+        Some("Off, they go to the start and end of the whole paragraph"),
+        s.wrapped_home_end,
+        |s, v| s.wrapped_home_end = v,
+    ));
     keys.add(&tab);
     page.add(&keys);
 

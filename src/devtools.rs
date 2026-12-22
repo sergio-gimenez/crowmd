@@ -66,6 +66,14 @@ fn run(steps: Vec<String>, app: adw::Application) {
                 tab.editor.buffer.insert_at_cursor(&text);
             }
         }
+        "text" => {
+            if let Some(tab) = &tab {
+                let buf = &tab.editor.buffer;
+                let it = buf.iter_at_mark(&buf.get_insert());
+                let (start, end) = buf.bounds();
+                eprintln!("text {arg}: {:?} caret={}", buf.text(&start, &end, true).as_str(), it.offset());
+            }
+        }
         "pos" => {
             if let Some(tab) = &tab {
                 let buf = &tab.editor.buffer;
