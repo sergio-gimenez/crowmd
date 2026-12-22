@@ -36,6 +36,15 @@
     <mediatype>text/markdown</mediatype>
   </provides>
   <releases>
+    <release version="0.4.0" date="2026-12-22">
+      <description>
+        <p>Zen mode.</p>
+        <ul>
+          <li>F11 fills the screen with the text and nothing else</li>
+          <li>F11 or Esc brings the window back as it was</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-18">
       <description>
         <p>Files open in tabs.</p>
