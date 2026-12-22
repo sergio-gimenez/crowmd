@@ -75,7 +75,15 @@ When you open CrowMD again, the files you had open come back.
 
 ++ctrl+s++ saves. Turn on *Save automatically* in Preferences and CrowMD saves a moment after you stop typing, once the file has a name.
 
-When another program changes the open file, CrowMD reloads it. If you have unsaved changes, it asks first.
+## Editing alongside an agent
+
+You can keep a note open while another program, such as a coding agent, edits the same file. Nothing either of you writes is lost:
+
+- What the other program changes shows up in the note straight away, and the changed lines light up for a moment. Your cursor and scroll position stay where they were, and ++ctrl+z++ undoes the change.
+- If you have unsaved changes in other lines, CrowMD merges both. Saving writes the merged note.
+- If you both changed the same lines, a bar at the top says so, and saving waits. Click *Resolve…* to keep your version or take the other one. Taking theirs can be undone with ++ctrl+z++.
+
+Saving never writes over changes CrowMD hasn't seen: it reads the file first and merges what is new.
 
 ## What Markdown it reads
 

@@ -5,6 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Duration;
 
 use gtk::glib::{self, clone};
 use gtk::{gdk, pango};
@@ -268,6 +269,9 @@ pub struct Editor {
     stale: Cell<bool>,
     /// Home and End stop at the ends of the wrapped line on screen.
     wrapped_ends: Cell<bool>,
+    /// Marks, for a moment, the lines another program just changed.
+    flash: gtk::TextTag,
+    flash_timer: Rc<RefCell<Option<glib::SourceId>>>,
     /// What the buffer's tags currently show, to diff the next pass against.
     applied: RefCell<Option<Applied>>,
     /// Characters edited since the last restyle, as (start, end).
@@ -391,6 +395,8 @@ impl Editor {
             .build();
 
         let tags = Tags::new(&buffer);
+        let flash = gtk::TextTag::new(Some("crowmd-disk-change"));
+        buffer.tag_table().add(&flash);
         let ed = Rc::new(Editor {
             view,
             buffer,
@@ -409,6 +415,8 @@ impl Editor {
             renderer: RefCell::new(None),
             stale: Cell::new(false),
             wrapped_ends: Cell::new(true),
+            flash,
+            flash_timer: Rc::new(RefCell::new(None)),
             applied: RefCell::new(None),
             dirty: Cell::new(None),
             slots: RefCell::new(Slots::default()),
@@ -550,6 +558,81 @@ impl Editor {
         self.buffer.set_modified(false);
         self.refresh();
         self.scroller.vadjustment().set_value(0.0);
+    }
+
+    /// Turn the text into `new` with as few edits as it takes, as one undo
+    /// step, so the cursor, the scroll position and the history stay. The
+    /// lines that changed light up for a moment.
+    pub fn apply_changes(&self, new: &str) {
+        let edits = crate::disk::line_edits(&self.text(), new);
+        if edits.is_empty() {
+            return;
+        }
+        let buf = &self.buffer;
+        let line_start = |n: usize| match i32::try_from(n) {
+            Ok(n) if n < buf.line_count() => buf.iter_at_line(n).unwrap_or_else(|| buf.end_iter()),
+            _ => buf.end_iter(),
+        };
+        let moved = {
+            let it = buf.iter_at_mark(&buf.get_insert());
+            let (line, col) = (it.line() as usize, it.line_offset());
+            let mut shift: isize = 0;
+            let mut found = None;
+            for e in &edits {
+                let new_len = e.text.split_inclusive('\n').count();
+                // Lines that went away leave the cursor where they were.
+                if e.lines.contains(&line) && new_len > 0 && !buf.has_selection() {
+                    let within = (line - e.lines.start).min(new_len.saturating_sub(1));
+                    found = Some(((e.lines.start as isize + shift) as usize + within, col));
+                    break;
+                }
+                if e.lines.end > line {
+                    break;
+                }
+                shift += new_len as isize - e.lines.len() as isize;
+            }
+            found.and_then(|(l, c)| Some((i32::try_from(l).ok()?, c)))
+        };
+        // Text that arrives where the cursor is goes after it, not before.
+        let pin = |m: gtk::TextMark| buf.create_mark(None, &buf.iter_at_mark(&m), true);
+        let (cursor, bound) = (pin(buf.get_insert()), pin(buf.selection_bound()));
+        buf.begin_user_action();
+        // From the end, so the line numbers still to come stay right.
+        for e in edits.iter().rev() {
+            let (mut a, mut b) = (line_start(e.lines.start), line_start(e.lines.end));
+            buf.delete(&mut a, &mut b);
+            let from = a.offset();
+            buf.insert(&mut a, &e.text);
+            buf.apply_tag(&self.flash, &buf.iter_at_offset(from), &a);
+        }
+        buf.end_user_action();
+        buf.select_range(&buf.iter_at_mark(&cursor), &buf.iter_at_mark(&bound));
+        // A cursor on a line that changed keeps its line and column, as far
+        // as the new lines go, instead of falling to where the change starts.
+        if let Some((line, col)) = moved {
+            if let Some(mut it) = buf.iter_at_line(line) {
+                if !it.ends_line() {
+                    it.forward_to_line_end();
+                }
+                let end = it.line_offset();
+                if let Some(it) = buf.iter_at_line_offset(line, col.min(end)) {
+                    buf.place_cursor(&it);
+                }
+            }
+        }
+        buf.delete_mark(&cursor);
+        buf.delete_mark(&bound);
+        if let Some(id) = self.flash_timer.borrow_mut().take() {
+            id.remove();
+        }
+        let (buf, tag) = (buf.clone(), self.flash.clone());
+        let timer = self.flash_timer.clone();
+        let id = glib::timeout_add_local_once(Duration::from_millis(1800), move || {
+            timer.borrow_mut().take();
+            let (s, e) = buf.bounds();
+            buf.remove_tag(&tag, &s, &e);
+        });
+        *self.flash_timer.borrow_mut() = Some(id);
     }
 
     pub fn set_base_dir(self: &Rc<Self>, dir: Option<PathBuf>) {
@@ -1165,6 +1248,7 @@ impl Editor {
         let rich = self.rich.get();
         let fg = c.fg;
         let dim = |a: f32| palette::gdk(fg, a);
+        self.flash.set_paragraph_background_rgba(Some(&palette::gdk(&theme.accent, 0.16)));
         let t = &self.tags;
         let mono = theme.code_family();
 

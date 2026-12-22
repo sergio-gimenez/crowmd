@@ -2,6 +2,7 @@
 
 #[cfg(debug_assertions)]
 mod devtools;
+mod disk;
 mod editor;
 mod highlight;
 mod images;

@@ -11,6 +11,7 @@ use gtk::glib::{self, clone};
 use gtk::{gdk, gio};
 use sourceview::prelude::*;
 
+use crate::disk;
 use crate::editor::{Editor, VimAsk, VimMode};
 use crate::images;
 use crate::markdown::{self, Doc, Heading};
@@ -341,8 +342,8 @@ impl Window {
         }
         header.pack_end(&modes);
 
-        let banner = adw::Banner::new("This file changed on disk");
-        banner.set_button_label(Some("Reload"));
+        let banner = adw::Banner::new("Another program changed the lines you are editing");
+        banner.set_button_label(Some("Resolve…"));
 
         // Hidden while there is a single document.
         let tab_bar = adw::TabBar::new();
@@ -927,15 +928,9 @@ impl Window {
         self.banner.connect_button_clicked(clone!(
             #[weak(rename_to = w)]
             self,
-            move |b| {
-                b.set_revealed(false);
+            move |_| {
                 let Some(tab) = w.tab() else { return };
-                tab.conflict.set(false);
-                if let Some(f) = tab.file() {
-                    glib::spawn_future_local(async move {
-                        w.load(&tab, f, true).await;
-                    });
-                }
+                glib::spawn_future_local(async move { w.resolve(&tab).await });
             }
         ));
 
@@ -1575,25 +1570,98 @@ impl Window {
     /// The text of `file`, or `None` after telling why there is none.
     async fn read(&self, file: &gio::File) -> Option<String> {
         let name = || file.basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default();
-        match file.load_contents_future().await {
-            // Saving would destroy a picture or any other file that isn't text.
-            Ok((bytes, _)) => match std::str::from_utf8(&bytes) {
-                Ok(t) if !t.contains('\0') => Some(t.replace("\r\n", "\n")),
-                _ => {
-                    self.toast(&format!("{} isn't a UTF-8 text file", name()));
-                    None
-                }
-            },
-            Err(e) => {
+        match read_text(file).await {
+            Ok((text, _)) => Some(text),
+            Err(None) => {
+                self.toast(&format!("{} isn't a UTF-8 text file", name()));
+                None
+            }
+            Err(Some(e)) => {
                 self.toast(&format!("Couldn't open {}: {}", name(), e.message()));
                 None
             }
         }
     }
 
-    async fn load(self: &Rc<Self>, tab: &Rc<Tab>, file: gio::File, keep_cursor: bool) {
-        if let Some(text) = self.read(&file).await {
-            self.fill(tab, file, &text, keep_cursor);
+    // ───────────── another program writes the file ─────────────
+
+    /// Brings `tab` in step with its file: what changed on disk goes into the
+    /// text, next to what changed here. `Err` when both changed the same
+    /// lines; the banner then asks which to keep. `Ok` has the etag of the
+    /// file as read, for writing it only if it is still that.
+    async fn sync_from_disk(self: &Rc<Self>, tab: &Rc<Tab>) -> Result<Option<glib::GString>, ()> {
+        let Some(file) = tab.file() else { return Ok(None) };
+        // Gone, or not text any more: saving writes it anew.
+        let Ok((theirs, etag)) = read_text(&file).await else { return Ok(None) };
+        // Read after the wait, so that a sync that finished meanwhile counts.
+        let Some(base) = tab.base.borrow().clone().filter(|_| tab.has_file(&file)) else { return Ok(None) };
+        let ours = tab.editor.text();
+        match disk::reconcile(&base, &ours, &theirs) {
+            disk::Outcome::Same => {}
+            disk::Outcome::Apply { text, clean } => {
+                if text != ours {
+                    tab.editor.apply_changes(&text);
+                }
+                *tab.base.borrow_mut() = Some(theirs);
+                if clean {
+                    tab.editor.buffer.set_modified(false);
+                } else {
+                    self.toast("Merged the changes made on disk with yours");
+                }
+                self.settle_conflict(tab);
+                if self.is_current(tab) && self.mode.get().shows_preview() {
+                    self.schedule_render();
+                }
+            }
+            disk::Outcome::Conflict => {
+                *tab.disk.borrow_mut() = Some(theirs);
+                tab.conflict.set(true);
+                if self.is_current(tab) {
+                    self.banner.set_revealed(true);
+                }
+                return Err(());
+            }
+        }
+        Ok(etag)
+    }
+
+    fn settle_conflict(&self, tab: &Rc<Tab>) {
+        tab.disk.borrow_mut().take();
+        tab.conflict.set(false);
+        if self.is_current(tab) {
+            self.banner.set_revealed(false);
+        }
+    }
+
+    /// Both changed the same lines: keep this version, or take the file's.
+    async fn resolve(self: &Rc<Self>, tab: &Rc<Tab>) {
+        let dialog = adw::AlertDialog::new(
+            Some("Keep your changes?"),
+            Some(
+                "Another program changed this file in the same lines you edited. \
+                 Keep yours and save them over its changes, or take its version. \
+                 Taking its version can be undone with Ctrl+Z.",
+            ),
+        );
+        dialog.add_responses(&[("cancel", "Cancel"), ("theirs", "Take Theirs"), ("mine", "Keep Mine")]);
+        dialog.set_response_appearance("mine", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("mine"));
+        dialog.set_close_response("cancel");
+        let response = dialog.choose_future(Some(&self.win)).await;
+        let Some(theirs) = tab.disk.borrow().clone() else { return };
+        match response.as_str() {
+            "mine" => {
+                *tab.base.borrow_mut() = Some(theirs);
+                self.settle_conflict(tab);
+                self.save(tab).await;
+            }
+            "theirs" => {
+                tab.editor.apply_changes(&theirs);
+                *tab.base.borrow_mut() = Some(theirs);
+                tab.editor.buffer.set_modified(false);
+                self.settle_conflict(tab);
+            }
+            _ => {}
         }
     }
 
@@ -1603,6 +1671,7 @@ impl Window {
         let scroll = ed.scroller.vadjustment().value();
         // Before the text, so that its pictures are looked for in the right place.
         self.set_file(tab, &file);
+        *tab.base.borrow_mut() = Some(text.to_string());
         ed.load_text(text);
         if keep_cursor {
             let it = ed.buffer.iter_at_offset(cursor);
@@ -1620,6 +1689,7 @@ impl Window {
     fn set_file(self: &Rc<Self>, tab: &Rc<Tab>, file: &gio::File) {
         *tab.file.borrow_mut() = Some(file.clone());
         tab.welcome.set(false);
+        tab.disk.borrow_mut().take();
         tab.conflict.set(false);
         tab.editor.set_base_dir(tab.base_dir());
         watch(tab, file);
@@ -1723,29 +1793,50 @@ impl Window {
     }
 
     async fn write_to(self: &Rc<Self>, tab: &Rc<Tab>, file: &gio::File) -> bool {
-        let text = tab.editor.text();
-        tab.ignore_disk_until.set(now_ms() + 1500);
-        let res = file
-            .replace_contents_future(text.clone().into_bytes(), None, false, gio::FileCreateFlags::NONE)
-            .await;
-        tab.ignore_disk_until.set(now_ms() + 800);
-        match res {
-            Ok(_) => {
-                // What was typed while it was being written isn't saved yet.
-                if tab.editor.text() == text {
-                    tab.editor.buffer.set_modified(false);
+        let same = tab.has_file(file);
+        // A few tries: another program may write the file between our
+        // reading and our writing it.
+        for _ in 0..3 {
+            // Never over what another program wrote: merge it in first.
+            let etag = if same {
+                match self.sync_from_disk(tab).await {
+                    Ok(etag) if !tab.conflict.get() => etag,
+                    _ => {
+                        self.toast("Not saved: another program changed the lines you edited");
+                        return false;
+                    }
                 }
-                tab.conflict.set(false);
-                if self.is_current(tab) {
-                    self.banner.set_revealed(false);
-                }
-                true
+            } else {
+                None
+            };
+            let text = tab.editor.text();
+            tab.saving.set(true);
+            let res = file
+                .replace_contents_future(text.clone().into_bytes(), etag.as_deref(), false, gio::FileCreateFlags::NONE)
+                .await;
+            tab.saving.set(false);
+            if tab.recheck.take() {
+                schedule_check(tab);
             }
-            Err((_, e)) => {
-                self.toast(&format!("Couldn't save: {}", e.message()));
-                false
+            match res {
+                Ok(_) => {
+                    *tab.base.borrow_mut() = Some(text.clone());
+                    // What was typed while it was being written isn't saved yet.
+                    if tab.editor.text() == text {
+                        tab.editor.buffer.set_modified(false);
+                    }
+                    self.settle_conflict(tab);
+                    return true;
+                }
+                Err((_, e)) if e.matches(gio::IOErrorEnum::WrongEtag) => continue,
+                Err((_, e)) => {
+                    self.toast(&format!("Couldn't save: {}", e.message()));
+                    return false;
+                }
             }
         }
+        self.toast("Not saved: the file keeps changing on disk");
+        false
     }
 
     /// Ask what to do with unsaved changes. `true` means go ahead.
@@ -2098,7 +2189,8 @@ fn schedule_autosave(tab: &Rc<Tab>) {
     let id = glib::timeout_add_local_once(Duration::from_millis(1500), move || {
         let Some(tab) = weak.upgrade() else { return };
         tab.autosave_timer.borrow_mut().take();
-        if let Some(w) = window_of(&tab).filter(|_| tab.is_modified()) {
+        // While a clash waits for an answer, saving could only refuse.
+        if let Some(w) = window_of(&tab).filter(|_| tab.is_modified() && !tab.conflict.get()) {
             glib::spawn_future_local(async move {
                 w.save(&tab).await;
             });
@@ -2115,26 +2207,48 @@ fn watch(tab: &Rc<Tab>, file: &gio::File) {
         #[weak]
         tab,
         move |_, _, _, event| {
-            if !matches!(event, gio::FileMonitorEvent::ChangesDoneHint | gio::FileMonitorEvent::Created) {
-                return;
-            }
-            if now_ms() < tab.ignore_disk_until.get() {
-                return;
-            }
-            let (Some(w), Some(f)) = (window_of(&tab), tab.file()) else { return };
-            if tab.is_modified() {
-                tab.conflict.set(true);
-                if w.is_current(&tab) {
-                    w.banner.set_revealed(true);
-                }
-            } else {
-                glib::spawn_future_local(async move {
-                    w.load(&tab, f, true).await;
-                });
+            // Written in place, or replaced by a new file renamed over it, as
+            // editors and agents often save. Not Changed: that comes while
+            // the writing is still going on.
+            use gio::FileMonitorEvent as E;
+            if matches!(event, E::ChangesDoneHint | E::Created | E::Renamed | E::MovedIn) {
+                schedule_check(&tab);
             }
         }
     ));
     *tab.monitor.borrow_mut() = Some(mon);
+}
+
+/// Reads the file once its events stop coming, and merges what changed.
+fn schedule_check(tab: &Rc<Tab>) {
+    if tab.saving.get() {
+        tab.recheck.set(true);
+        return;
+    }
+    if let Some(id) = tab.check_timer.borrow_mut().take() {
+        id.remove();
+    }
+    let weak = Rc::downgrade(tab);
+    let id = glib::timeout_add_local_once(Duration::from_millis(150), move || {
+        let Some(tab) = weak.upgrade() else { return };
+        tab.check_timer.borrow_mut().take();
+        if let Some(w) = window_of(&tab) {
+            glib::spawn_future_local(async move {
+                let _ = w.sync_from_disk(&tab).await;
+            });
+        }
+    });
+    *tab.check_timer.borrow_mut() = Some(id);
+}
+
+/// A file's text, with Windows line ends made plain, and its etag. `Err(None)`
+/// when it isn't UTF-8 text: saving would destroy a picture or the like.
+async fn read_text(file: &gio::File) -> Result<(String, Option<glib::GString>), Option<glib::Error>> {
+    let (bytes, etag) = file.load_contents_future().await.map_err(Some)?;
+    match std::str::from_utf8(&bytes) {
+        Ok(t) if !t.contains('\0') => Ok((t.replace("\r\n", "\n"), etag)),
+        _ => Err(None),
+    }
 }
 
 fn slugify(s: &str) -> String {

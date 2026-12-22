@@ -19,11 +19,20 @@ pub struct Tab {
     pub file: RefCell<Option<gio::File>>,
     /// Shows the welcome guide, which has no file.
     pub welcome: Cell<bool>,
-    /// The file changed on disk while there were unsaved changes here.
+    /// The file changed on disk in the same lines as unsaved changes here.
     pub conflict: Cell<bool>,
+    /// The file as CrowMD last read or wrote it: what changed since, on disk
+    /// and here, is merged. `None` until the document has a file.
+    pub base: RefCell<Option<String>>,
+    /// The file's text while it clashes with the changes here.
+    pub disk: RefCell<Option<String>>,
     pub autosave_timer: RefCell<Option<glib::SourceId>>,
     pub monitor: RefCell<Option<gio::FileMonitor>>,
-    pub ignore_disk_until: Cell<i64>,
+    /// Waits for a burst of file events to end before reading the file.
+    pub check_timer: RefCell<Option<glib::SourceId>>,
+    /// Writing the file: its own events are checked once that is done.
+    pub saving: Cell<bool>,
+    pub recheck: Cell<bool>,
     /// Where the cursor is, as (line, column) from 1.
     pub pos: Cell<(i32, i32)>,
     pub vim: RefCell<(VimMode, String)>,
@@ -44,9 +53,13 @@ impl Tab {
             file: RefCell::new(None),
             welcome: Cell::new(false),
             conflict: Cell::new(false),
+            base: RefCell::new(None),
+            disk: RefCell::new(None),
             autosave_timer: RefCell::new(None),
             monitor: RefCell::new(None),
-            ignore_disk_until: Cell::new(0),
+            check_timer: RefCell::new(None),
+            saving: Cell::new(false),
+            recheck: Cell::new(false),
             pos: Cell::new((1, 1)),
             vim: RefCell::new((VimMode::Off, String::new())),
             preview_line: Cell::new(0.0),
