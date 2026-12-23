@@ -272,6 +272,8 @@ pub struct Editor {
     /// Marks, for a moment, the lines another program just changed.
     flash: gtk::TextTag,
     flash_timer: Rc<RefCell<Option<glib::SourceId>>>,
+    /// Where the search bar's text is found.
+    found: gtk::TextTag,
     /// What the buffer's tags currently show, to diff the next pass against.
     applied: RefCell<Option<Applied>>,
     /// Characters edited since the last restyle, as (start, end).
@@ -397,6 +399,8 @@ impl Editor {
         let tags = Tags::new(&buffer);
         let flash = gtk::TextTag::new(Some("crowmd-disk-change"));
         buffer.tag_table().add(&flash);
+        let found = gtk::TextTag::new(Some("crowmd-search-match"));
+        buffer.tag_table().add(&found);
         let ed = Rc::new(Editor {
             view,
             buffer,
@@ -416,6 +420,7 @@ impl Editor {
             stale: Cell::new(false),
             wrapped_ends: Cell::new(true),
             flash,
+            found,
             flash_timer: Rc::new(RefCell::new(None)),
             applied: RefCell::new(None),
             dirty: Cell::new(None),
@@ -633,6 +638,16 @@ impl Editor {
             buf.remove_tag(&tag, &s, &e);
         });
         *self.flash_timer.borrow_mut() = Some(id);
+    }
+
+    /// Marks these character ranges as search matches, and only these.
+    pub fn mark_matches(&self, ranges: &[(i32, i32)]) {
+        let buf = &self.buffer;
+        let (s, e) = buf.bounds();
+        buf.remove_tag(&self.found, &s, &e);
+        for &(a, b) in ranges {
+            buf.apply_tag(&self.found, &buf.iter_at_offset(a), &buf.iter_at_offset(b));
+        }
     }
 
     pub fn set_base_dir(self: &Rc<Self>, dir: Option<PathBuf>) {
@@ -1249,6 +1264,7 @@ impl Editor {
         let fg = c.fg;
         let dim = |a: f32| palette::gdk(fg, a);
         self.flash.set_paragraph_background_rgba(Some(&palette::gdk(&theme.accent, 0.16)));
+        self.found.set_background_rgba(Some(&palette::gdk(c.yellow, 0.38)));
         let t = &self.tags;
         let mono = theme.code_family();
 

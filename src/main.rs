@@ -11,6 +11,7 @@ mod palette;
 mod prefs;
 mod preview;
 mod render;
+mod search;
 mod vector;
 mod settings;
 mod tab;

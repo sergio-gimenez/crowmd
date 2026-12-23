@@ -7,14 +7,15 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use sourceview::prelude::*;
 use gtk::{gio, glib};
 
 use crate::editor::{Editor, VimMode};
 
 pub struct Tab {
     pub editor: Rc<Editor>,
-    pub search: sourceview::SearchContext,
+    /// Where the search bar's text is found, as character offsets.
+    pub matches: RefCell<Vec<(i32, i32)>>,
+    pub search_timer: RefCell<Option<glib::SourceId>>,
     pub page: RefCell<Option<adw::TabPage>>,
     pub file: RefCell<Option<gio::File>>,
     /// Shows the welcome guide, which has no file.
@@ -43,12 +44,10 @@ pub struct Tab {
 impl Tab {
     pub fn new() -> Rc<Tab> {
         let editor = Editor::new();
-        let search = sourceview::SearchContext::new(&editor.buffer, None::<&sourceview::SearchSettings>);
-        search.settings().set_wrap_around(true);
-        search.set_highlight(false);
         Rc::new(Tab {
             editor,
-            search,
+            matches: RefCell::new(Vec::new()),
+            search_timer: RefCell::new(None),
             page: RefCell::new(None),
             file: RefCell::new(None),
             welcome: Cell::new(false),

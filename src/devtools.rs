@@ -71,7 +71,8 @@ fn run(steps: Vec<String>, app: adw::Application) {
                 let buf = &tab.editor.buffer;
                 let it = buf.iter_at_mark(&buf.get_insert());
                 let (start, end) = buf.bounds();
-                eprintln!("text {arg}: {:?} caret={}", buf.text(&start, &end, true).as_str(), it.offset());
+                let sel = buf.selection_bounds().map(|(a, b)| buf.text(&a, &b, true).to_string());
+                eprintln!("text {arg}: {:?} caret={} selection={sel:?}", buf.text(&start, &end, true).as_str(), it.offset());
             }
         }
         "pos" => {

@@ -9,7 +9,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk::glib::{self, clone};
 use gtk::{gdk, gio};
-use sourceview::prelude::*;
+use webkit::prelude::WebViewExt;
 
 use crate::disk;
 use crate::editor::{Editor, VimAsk, VimMode};
@@ -17,6 +17,7 @@ use crate::images;
 use crate::markdown::{self, Doc, Heading};
 use crate::preview::Preview;
 use crate::render::Renderer;
+use crate::search;
 use crate::settings::{self, Settings};
 use crate::tab::Tab;
 use crate::theme::Theme;
@@ -935,6 +936,21 @@ impl Window {
         ));
 
         // Search
+        if let Some(fc) = self.preview.webview.find_controller() {
+            fc.connect_counted_matches(clone!(
+                #[weak(rename_to = w)]
+                self,
+                move |_, n| {
+                    if w.mode.get() == Mode::Preview && !w.search_entry.text().is_empty() {
+                        w.search_count.set_label(&match n {
+                            0 => "No matches".to_string(),
+                            1 => "1 match".to_string(),
+                            n => format!("{n} matches"),
+                        });
+                    }
+                }
+            ));
+        }
         self.search_entry.connect_search_changed(clone!(
             #[weak(rename_to = w)]
             self,
@@ -981,6 +997,24 @@ impl Window {
             }
         ));
         self.search_entry.add_controller(shift_enter);
+        // Esc closes the bar from any of its fields and buttons, not only
+        // from the search field.
+        let esc = gtk::EventControllerKey::new();
+        esc.connect_key_pressed(clone!(
+            #[weak(rename_to = w)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, _| {
+                if key != gdk::Key::Escape {
+                    return glib::Propagation::Proceed;
+                }
+                w.search_bar.set_search_mode(false);
+                w.focus_document();
+                glib::Propagation::Stop
+            }
+        ));
+        self.search_bar.add_controller(esc);
         prev_btn.connect_clicked(clone!(
             #[weak(rename_to = w)]
             self,
@@ -1000,10 +1034,7 @@ impl Window {
             #[weak(rename_to = w)]
             self,
             move |_| {
-                let with = w.replace_entry.text();
-                if let Some(tab) = w.tab() {
-                    let _ = tab.search.replace_all(with.as_str());
-                }
+                w.replace_all();
             }
         ));
         self.replace_entry.connect_activate(clone!(
@@ -1248,6 +1279,12 @@ impl Window {
         if mode.shows_preview() {
             self.render_now();
         }
+        if self.search_bar.is_search_mode() {
+            self.search_here();
+            if mode != Mode::Preview {
+                self.update_search_count();
+            }
+        }
         if let Some(tab) = tab.filter(|_| user) {
             // Carry the reading position across views.
             let line = if prev == Mode::Preview { tab.preview_line.get() } else { tab.editor.top_line() };
@@ -1437,15 +1474,37 @@ impl Window {
         self.search_entry.select_region(0, -1);
     }
 
-    /// The search bar's text, searched in the document on show.
+    /// The search bar's text, searched in the document on show: in its
+    /// text, or in Preview in the page itself.
     fn search_here(&self) {
         let Some(tab) = self.tab() else { return };
         let on = self.search_bar.is_search_mode();
+        let text = self.search_entry.text();
         if on {
-            let text = self.search_entry.text();
-            tab.search.settings().set_search_text(Some(text.as_str()).filter(|t| !t.is_empty()));
+            let found = search::find_all(&tab.editor.text(), &text);
+            tab.editor.mark_matches(&found);
+            *tab.matches.borrow_mut() = found;
+        } else {
+            for t in self.all_tabs() {
+                t.editor.mark_matches(&[]);
+                t.matches.borrow_mut().clear();
+            }
         }
-        tab.search.set_highlight(on);
+        if let Some(fc) = self.preview.webview.find_controller() {
+            if on && self.mode.get() == Mode::Preview && !text.is_empty() {
+                let opts = (webkit::FindOptions::CASE_INSENSITIVE | webkit::FindOptions::WRAP_AROUND).bits();
+                fc.count_matches(&text, opts, 9999);
+                fc.search(&text, opts, 9999);
+            } else {
+                fc.search_finish();
+                if on && self.mode.get() == Mode::Preview {
+                    self.search_count.set_label("");
+                }
+            }
+        }
+        if self.mode.get() != Mode::Preview {
+            self.update_search_count();
+        }
     }
 
     #[cfg(debug_assertions)]
@@ -1460,19 +1519,34 @@ impl Window {
         });
     }
 
+    /// Goes to the next match, or the one before. Without `step`, a match
+    /// already selected stays.
     fn find(&self, forward: bool, step: bool) {
+        if self.mode.get() == Mode::Preview {
+            if let Some(fc) = self.preview.webview.find_controller().filter(|_| step) {
+                if forward {
+                    fc.search_next();
+                } else {
+                    fc.search_previous();
+                }
+            }
+            return;
+        }
         let Some(tab) = self.tab() else { return };
         let buf = &tab.editor.buffer;
-        let (mut from, sel_end) = buf.selection_bounds().unwrap_or_else(|| {
-            let i = buf.iter_at_mark(&buf.get_insert());
-            (i, i)
-        });
-        if forward && step {
-            from = sel_end;
-        }
-        let found = if forward { tab.search.forward(&from) } else { tab.search.backward(&from) };
-        if let Some((s, e, _)) = found {
-            buf.select_range(&s, &e);
+        let (sel_start, sel_end) = selection(buf);
+        let next = {
+            let matches = tab.matches.borrow();
+            let from = if forward && step { sel_end } else { sel_start };
+            let i = if forward {
+                matches.iter().position(|m| m.0 >= from).or((!matches.is_empty()).then_some(0))
+            } else {
+                matches.iter().rposition(|m| m.0 < from).or(matches.len().checked_sub(1))
+            };
+            i.map(|i| matches[i])
+        };
+        if let Some((a, b)) = next {
+            buf.select_range(&buf.iter_at_offset(a), &buf.iter_at_offset(b));
             tab.editor.view.scroll_to_mark(&buf.get_insert(), 0.15, false, 0.0, 0.5);
         }
         self.update_search_count();
@@ -1480,38 +1554,48 @@ impl Window {
 
     fn update_search_count(&self) {
         let Some(tab) = self.tab() else { return };
-        let total = tab.search.occurrences_count();
-        let text = self.search_entry.text();
-        if text.is_empty() {
+        if self.search_entry.text().is_empty() {
             self.search_count.set_label("");
             return;
         }
-        if total <= 0 {
-            self.search_count.set_label(if total == 0 { "No matches" } else { "" });
-            return;
-        }
-        let buf = &tab.editor.buffer;
-        let pos = buf
-            .selection_bounds()
-            .map(|(s, e)| tab.search.occurrence_position(&s, &e))
-            .unwrap_or(0);
-        if pos > 0 {
-            self.search_count.set_label(&format!("{pos} of {total}"));
-        } else {
-            self.search_count.set_label(&format!("{total} matches"));
-        }
+        let matches = tab.matches.borrow();
+        let sel = selection(&tab.editor.buffer);
+        self.search_count.set_label(&match (matches.len(), matches.iter().position(|m| *m == sel)) {
+            (0, _) => "No matches".to_string(),
+            (n, Some(i)) => format!("{} of {n}", i + 1),
+            (1, None) => "1 match".to_string(),
+            (n, None) => format!("{n} matches"),
+        });
     }
 
     fn replace_one(&self) {
         let Some(tab) = self.tab() else { return };
         let buf = &tab.editor.buffer;
-        let with = self.replace_entry.text();
-        if let Some((mut s, mut e)) = buf.selection_bounds() {
-            if tab.search.occurrence_position(&s, &e) > 0 {
-                let _ = tab.search.replace(&mut s, &mut e, with.as_str());
-            }
+        let sel = selection(buf);
+        if tab.matches.borrow().contains(&sel) {
+            let (mut a, mut b) = (buf.iter_at_offset(sel.0), buf.iter_at_offset(sel.1));
+            buf.begin_user_action();
+            buf.delete(&mut a, &mut b);
+            buf.insert(&mut a, &self.replace_entry.text());
+            buf.end_user_action();
+            self.search_here();
         }
         self.find(true, true);
+    }
+
+    fn replace_all(&self) {
+        let Some(tab) = self.tab() else { return };
+        let buf = &tab.editor.buffer;
+        let with = self.replace_entry.text();
+        let matches = tab.matches.borrow().clone();
+        buf.begin_user_action();
+        for (a, b) in matches.into_iter().rev() {
+            let (mut a, mut b) = (buf.iter_at_offset(a), buf.iter_at_offset(b));
+            buf.delete(&mut a, &mut b);
+            buf.insert(&mut a, &with);
+        }
+        buf.end_user_action();
+        self.search_here();
     }
 
     // ───────────────────────── files ─────────────────────────
@@ -2148,15 +2232,36 @@ fn wire_tab(tab: &Rc<Tab>) {
             w.preview.scroll_to_line(line);
         }
     ));
-    tab.search.connect_occurrences_count_notify(clone!(
+    // The matches follow the text while the search bar is open.
+    ed.buffer.connect_changed(clone!(
         #[weak]
         tab,
         move |_| {
-            if let Some(w) = shown(&tab) {
-                w.update_search_count();
+            if shown(&tab).is_none_or(|w| !w.search_bar.is_search_mode()) {
+                return;
             }
+            if let Some(id) = tab.search_timer.borrow_mut().take() {
+                id.remove();
+            }
+            let weak = Rc::downgrade(&tab);
+            let id = glib::timeout_add_local_once(Duration::from_millis(120), move || {
+                let Some(tab) = weak.upgrade() else { return };
+                tab.search_timer.borrow_mut().take();
+                if let Some(w) = shown(&tab) {
+                    w.search_here();
+                }
+            });
+            *tab.search_timer.borrow_mut() = Some(id);
         }
     ));
+}
+
+/// The selection, or the cursor, as character offsets.
+fn selection(buf: &sourceview::Buffer) -> (i32, i32) {
+    buf.selection_bounds().map(|(a, b)| (a.offset(), b.offset())).unwrap_or_else(|| {
+        let at = buf.cursor_position();
+        (at, at)
+    })
 }
 
 /// Goes to the tab that has `file`, in any window.

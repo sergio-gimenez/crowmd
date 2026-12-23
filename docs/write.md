@@ -57,7 +57,13 @@ A new note has no folder yet, so CrowMD asks you to save it first.
 
 ++f9++ opens the sidebar. *Outline* lists the headings, and *Files* the other notes in the same folder. Click one to go there.
 
-++ctrl+f++ finds text and ++ctrl+h++ replaces it.
+++ctrl+f++ finds text and ++ctrl+h++ replaces it. Find looks for the words as you read them:
+
+- Case and accents don't matter: `cancion` finds *Canción*.
+- Markdown marks between words don't get in the way: `con negrita` finds `con **negrita**`, and `Precio 10` finds the table row `| Precio | 10 € |`.
+- A phrase is found across a line break in the file.
+
+A mark you type in the search, such as the `#` in `C#`, is matched as it is. In Preview, the search runs on the page as shown.
 
 ## Zen mode
 
